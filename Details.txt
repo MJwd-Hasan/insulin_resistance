@@ -1,0 +1,15 @@
+Demographics:	P_DEMO	DEMO_L
+Body measures:	P_BMX	BMX_L
+Blood pressure:	P_BPXO	BPXO_L
+Insulin:	P_INS	INS_L
+Glucose:	P_GLU	GLU_L
+HbA1c:	P_GHB	GHB_L
+HDL:	P_HDL	HDL_L
+Triglycerides/LDL:	P_TRIGLY	TRIGLY_L
+Total cholesterol:	P_TCHOL	TCHOL_L
+Fasting questionnaire:	P_FASTQX	FASTQX_L
+Diabetes:	P_DIQ	DIQ_L
+Physical activity:	P_PAQ	PAQ_L
+Smoking:	P_SMQ	SMQ_L
+Alcohol:	P_ALQ	ALQ_L
+Sleep:	P_SLQ	SLQ_L
