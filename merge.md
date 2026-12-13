@@ -7,7 +7,7 @@ This repository contains NHANES data for two separate periods:
 - **Pre-COVID:** 2017–March 2020
 - **Post-COVID:** August 2021–August 2023
 
-The notebook `prepare_nhanes_datasets.ipynb` prepares two predictor strategies for each period. It first creates the HOMA-IR outcome, then merges the other NHANES components using `SEQN`.
+The notebook `prepare_nhanes_datasets.ipynb` prepares two predictor strategies for each period. Its code uses `pandas.read_sas()` with explicit Latin-1 encoding for XPORT files, so `pyreadstat` is not required. It first creates the HOMA-IR outcome, then merges the other NHANES components using `SEQN`.
 
 The two periods are not pooled. The resulting CSV files are kept separate for later temporal model evaluation.
 
@@ -145,7 +145,7 @@ Open the repository in Jupyter Notebook or JupyterLab, open `prepare_nhanes_data
 Required Python packages:
 
 ```bash
-pip install pandas numpy pyreadstat
+pip install --upgrade pandas numpy
 ```
 
 ## References
