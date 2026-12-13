@@ -90,7 +90,9 @@ This is the wider predictor dataset. It contains:
 - Fasting duration and the selected questionnaire variables
 - The HOMA-IR outcome and fasting subsample weight
 
-The full-feature dataset also includes Friedewald LDL cholesterol (`LBDLDL`) from the same triglyceride/LDL file, with a clear name (`ldl_cholesterol_friedewald_mg_dl`).\n\nThe insulin and glucose measurements themselves are not retained as predictor columns because they directly define HOMA-IR.
+The full-feature dataset also includes Friedewald LDL cholesterol (`LBDLDL`) from the same triglyceride/LDL file, with a clear name (`ldl_cholesterol_friedewald_mg_dl`).
+
+The insulin and glucose measurements themselves are not retained as predictor columns because they directly define HOMA-IR.
 
 ### Strategy 2: Demographics + questionnaire
 
