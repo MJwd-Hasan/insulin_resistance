@@ -1,175 +1,304 @@
-# NHANES data preparation and merging strategy
+# NHANES HOMA-IR data preparation, merging, and variable dictionary
 
-## Purpose
+## 1. Purpose and scope
 
-This repository contains NHANES data for two separate periods:
+This document describes how the repository constructs the HOMA-IR outcome and merges NHANES demographic, questionnaire, examination, and laboratory data for two survey periods:
 
-- **Pre-COVID:** 2017–March 2020
-- **Post-COVID:** August 2021–August 2023
+- **Pre-COVID:** NHANES 2017–March 2020.
+- **Post-COVID:** NHANES August 2021–August 2023.
 
-The notebook `prepare_nhanes_datasets.ipynb` prepares two predictor strategies for each period. Its code uses `pandas.read_sas()` with explicit Latin-1 encoding for XPORT files, so `pyreadstat` is not required. It first creates the HOMA-IR outcome, then merges the other NHANES components using `SEQN`.
+The preparation notebook is `prepare_nhanes_datasets.ipynb`. It reads the NHANES SAS transport (`.xpt`) files, creates HOMA-IR from fasting insulin and fasting glucose, merges participant-level records using `SEQN`, and writes four CSV files.
 
-The two periods are not pooled. The resulting CSV files are kept separate for later temporal model evaluation.
+**Train/test clarification:** The current notebook does **not** create a train/test split. It writes the four complete merged datasets listed in Section 7. The 63-column variable list and training missingness percentages in this document were supplied for the pre-COVID full-feature dataset. The variable definitions, response levels, and units below apply to both the training and test partitions when that dataset is split: splitting rows must not change a variable's meaning or coding. The test-partition missingness percentages were not supplied, so they are not invented or reported here.
 
-## 1. The 15 core files
+The missingness values in the tables are the **training-set percentages supplied for this documentation**. They are rounded to two decimal places. They are not recomputed from repository files.
 
-The same 15 component files are used for each period.
+## 2. NHANES component files
 
-| NHANES component | Pre-COVID file | Post-COVID file | Variables retained |
+The same component families are used in each survey period. The period-specific public-use file names differ.
+
+| Component | Pre-COVID file | Post-COVID file | Main retained information |
 |---|---|---|---|
-| Demographics | `P_DEMO` | `DEMO_L` | Age, sex, race/ethnicity, education, marital status, income-to-poverty ratio, survey stratum and PSU |
-| Examination | `P_BMX` | `BMX_L` | Body weight, height, BMI and waist circumference |
-| Examination | `P_BPXO` | `BPXO_L` | Systolic BP, diastolic BP and pulse readings; the notebook also calculates their available-reading means |
-| Laboratory | `P_INS` | `INS_L` | Fasting insulin used to calculate HOMA-IR |
-| Laboratory | `P_GLU` | `GLU_L` | Fasting glucose used to calculate HOMA-IR |
-| Laboratory | `P_GHB` | `GHB_L` | HbA1c |
-| Laboratory | `P_HDL` | `HDL_L` | HDL cholesterol |
-| Laboratory | `P_TRIGLY` | `TRIGLY_L` | Triglycerides |
-| Laboratory | `P_TCHOL` | `TCHOL_L` | Total cholesterol |
-| Questionnaire | `P_FASTQX` | `FASTQX_L` | Fasting duration |
-| Questionnaire | `P_DIQ` | `DIQ_L` | Diabetes and prediabetes history; current insulin and diabetes-pill use |
-| Questionnaire | `P_PAQ` | `PAQ_L` | Physical-activity variables available in each period |
-| Questionnaire | `P_SMQ` | `SMQ_L` | Cigarette-smoking history and current smoking |
-| Questionnaire | `P_ALQ` | `ALQ_L` | Alcohol-use history and frequency |
-| Questionnaire | `P_SLQ` | `SLQ_L` | Weekday and weekend sleep hours |
+| Demographics | `P_DEMO` | `DEMO_L` | Participant demographics, income-to-poverty ratio, survey stratum and PSU |
+| Body measures | `P_BMX` | `BMX_L` | Weight, height, BMI and waist circumference |
+| Blood pressure | `P_BPXO` | `BPXO_L` | Oscillometric systolic BP, diastolic BP and pulse readings |
+| Insulin | `P_INS` | `INS_L` | Fasting insulin used only to calculate HOMA-IR |
+| Fasting glucose | `P_GLU` | `GLU_L` | Fasting glucose used only to calculate HOMA-IR |
+| Glycohemoglobin | `P_GHB` | `GHB_L` | HbA1c |
+| HDL cholesterol | `P_HDL` | `HDL_L` | Direct HDL cholesterol |
+| Triglycerides / LDL | `P_TRIGLY` | `TRIGLY_L` | Triglycerides and calculated Friedewald LDL cholesterol |
+| Total cholesterol | `P_TCHOL` | `TCHOL_L` | Total cholesterol |
+| Fasting questionnaire | `P_FASTQX` | `FASTQX_L` | Hours and minutes since last non-water food/drink |
+| Diabetes questionnaire | `P_DIQ` | `DIQ_L` | Diagnosed diabetes, prediabetes, insulin and diabetes-pill questions |
+| Physical activity | `P_PAQ` | `PAQ_L` | Physical-activity questionnaire items; questions differ by period |
+| Smoking | `P_SMQ` | `SMQ_L` | Cigarette-smoking history and current smoking |
+| Alcohol | `P_ALQ` | `ALQ_L` | Alcohol-use history and frequency |
+| Sleep | `P_SLQ` | `SLQ_L` | Usual weekday and weekend sleep hours |
 
-The data files are in the matching folders under `PRE_COVID_2017_2020` and `POST_COVID_2021_2023`.
+The pre-COVID files are in `PRE_COVID_2017_2020/`; the post-COVID files are in `POST_COVID_2021_2023/`.
 
-## 2. Create HOMA-IR before merging the other files
+## 3. HOMA-IR outcome creation
 
-The notebook starts with the two fasting laboratory files for each period:
+HOMA-IR is constructed **before** merging the other NHANES components. For each survey period, the notebook:
 
-1. Read the insulin file and keep `SEQN`, `LBXIN`, and the period's fasting subsample weight.
-2. Read the glucose file and keep `SEQN`, `LBXGLU`, and the same fasting subsample weight.
-3. Join these two files using `SEQN`.
-4. Check that the fasting-weight values in the two files agree.
-5. Calculate HOMA-IR.
-6. Keep participants with both laboratory measurements and a fasting weight greater than zero.
+1. Reads the fasting insulin file and retains `SEQN`, `LBXIN`, and the period's fasting subsample weight.
+2. Reads the fasting glucose file and retains `SEQN`, `LBXGLU`, and the same fasting subsample weight.
+3. Inner-joins the two laboratory files by `SEQN`, requiring a one-to-one participant match.
+4. Checks that the weight values from the two files agree.
+5. Calculates HOMA-IR and retains participants with positive insulin, glucose, and fasting weight and a finite HOMA-IR value.
+6. Drops the raw insulin and glucose columns before any predictor dataset is built.
 
 The formula used is:
 
 \[
-\text{HOMA-IR} = \frac{\text{fasting insulin (\mu U/mL)} \times \text{fasting glucose (mg/dL)}}{405}
+\mathrm{HOMA\text{-}IR}
+= \frac{\mathrm{fasting\ insulin}\;(\mu U/mL)\times
+\mathrm{fasting\ glucose}\;(mg/dL)}{405}.
 \]
 
-The NHANES codebooks identify `LBXIN` as insulin in µU/mL and `LBXGLU` as fasting glucose in mg/dL. The constant 405 is the corresponding form of the standard HOMA1-IR calculation when glucose is expressed in mg/dL.
+The resulting HOMA-IR value is an **index (unitless)**. It is a continuous outcome in this project; do not assume that it is a binary classification label unless a separate, scientifically justified threshold-based analysis is explicitly defined.
 
-**Important:** The raw fasting insulin and fasting glucose columns are used to create the outcome, but they are not included in the exported predictor datasets. This avoids direct target leakage because both measurements are part of the HOMA-IR formula. The CSVs contain the calculated `homa_ir` outcome.
+**Leakage safeguard:** `LBXIN` and `LBXGLU` (and their readable temporary names) are used to construct the outcome but are not retained as predictors. Both measurements are direct components of the HOMA-IR formula. Including either in a model intended to predict HOMA-IR would create direct target leakage. The exported files retain `homa_ir`, not the two raw measurements.
 
-## 3. Sampling weights and survey design
+## 4. Fasting weights and survey design
 
-The outcome is only available for participants with fasting insulin and fasting glucose measurements. Therefore, use the fasting subsample weight, not the general interview or MEC examination weight.
+The fasting subsample weight is used because the analytic sample is defined by participants with fasting insulin and fasting glucose measurements.
 
-| Period | Fasting subsample weight used |
-|---|---|
-| 2017–March 2020 | `WTSAFPRP` |
-| August 2021–August 2023 | `WTSAF2YR` |
+| Survey period | NHANES weight variable | Exported name |
+|---|---|---|
+| 2017–March 2020 | `WTSAFPRP` | `fasting_subsample_weight` |
+| August 2021–August 2023 | `WTSAF2YR` | `fasting_subsample_weight` |
 
-The notebook takes the fasting weight from the insulin file and checks it against the glucose file. It excludes records with a missing or non-positive fasting weight.
+The notebook obtains the fasting weight from both fasting laboratory files, checks agreement, and excludes records with missing or non-positive fasting weights. It preserves the weight as a survey expansion weight; it is **not a measurement in kilograms** and has no physical unit.
 
-The demographic files provide the survey-design variables:
+The demographic component supplies:
 
-- `SDMVSTRA`: masked variance pseudo-stratum
-- `SDMVPSU`: masked variance pseudo-PSU
+- `SDMVSTRA` → `survey_stratum`: masked variance pseudo-stratum.
+- `SDMVPSU` → `survey_psu`: masked variance pseudo-primary sampling unit.
 
-They are renamed to `survey_stratum` and `survey_psu`. The fasting weight is renamed to `fasting_subsample_weight`.
+Keep the fasting weight, stratum, and PSU together for survey-aware population estimates and inference. Do not replace the fasting subsample weight with the general interview or MEC weight for this fasting-laboratory analytic sample. The two survey periods have period-specific survey designs and weights; do not pool or interchange their weights without following the applicable NHANES analytic guidance.
 
-The notebook preserves these fields in all four CSV files. It does not calculate weighted estimates or fit models. For later population estimates and survey-aware inference, specify the fasting weight together with the matching stratum and PSU variables in the survey-design procedure. Do not substitute the general MEC weight for the fasting subsample weight.
+## 5. Variable dictionary and training missingness
 
-The two periods are kept separate because their published survey weights and cycle designs are period-specific. Do not pool the two weight columns or rescale one period's weights to the other period during this preparation step.
+### How to read the tables
 
-## 4. Two predictor strategies
+- **NHANES source** gives the original public-use field name and component file.
+- **Levels / values** describes the NHANES response codes or numerical measurement scale. For continuous variables, the listed range is the documented public-file range where available; it is not a clinical reference interval.
+- **Unit** gives the NHANES measurement unit or states that the field is an identifier, code, or survey weight.
+- **Train missing** is the percentage supplied for the training partition. The same field definitions apply in the test partition. Test missingness percentages were not supplied.
 
-### Strategy 1: Demographics + examination + laboratory + questionnaire
+A dot (`.`) in a source codebook means missing. In the exported CSV, pandas missing values remain `NaN`. **Special numeric response codes are not automatically missing in the current notebook**: codes such as 7/9, 77/99, 777/999, and 7777/9999 remain numeric values unless a later cleaning step explicitly recodes them. Review these codes before modelling.
 
-This is the wider predictor dataset. It contains:
+### 5.1 Identifiers, outcome, weights, and design variables
 
-- Demographic variables and survey-design fields
-- Body measurements and blood-pressure readings
-- HbA1c, HDL, triglycerides and total cholesterol
-- Fasting duration and the selected questionnaire variables
-- The HOMA-IR outcome and fasting subsample weight
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `participant_id` | `SEQN` in all components | Unique NHANES respondent sequence number; identifier only, not a predictor. | Identifier; none | 0.00% |
+| `survey_period` | Created in notebook | `2017-March 2020` or `August 2021-August 2023`. | Categorical label; none | 0.00% |
+| `homa_ir` | Derived from `LBXIN` and `LBXGLU` | Continuous HOMA1-IR index: insulin (µU/mL) × glucose (mg/dL) ÷ 405. | Unitless index | 0.00% |
+| `fasting_subsample_weight` | `WTSAFPRP` / `WTSAF2YR` | Positive NHANES fasting subsample sample weight. It represents the number of people in the target population represented by a sampled participant. | Survey weight / expansion factor; no physical unit | 0.00% |
+| `survey_stratum` | `SDMVSTRA` | Masked variance pseudo-stratum identifier. The pre-COVID public file documents values 149–172; use the appropriate cycle's codes for the post-COVID file. | Sampling-design code; none | 0.00% |
+| `survey_psu` | `SDMVPSU` | Masked variance pseudo-PSU identifier. The pre-COVID public file documents values 1–3; use the appropriate cycle's codes for the post-COVID file. | Sampling-design code; none | 0.00% |
 
-The full-feature dataset also includes Friedewald LDL cholesterol (`LBDLDL`) from the same triglyceride/LDL file, with a clear name (`ldl_cholesterol_friedewald_mg_dl`).
+### 5.2 Demographic and socioeconomic variables
 
-The insulin and glucose measurements themselves are not retained as predictor columns because they directly define HOMA-IR.
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `sex_code` | `RIAGENDR`, `P_DEMO` / `DEMO_L` | `1` = Male; `2` = Female. The NHANES field label is “Gender”. | Categorical code; none | 0.00% |
+| `age_years` | `RIDAGEYR` | Age at screening. `0–79` = age in years; `80` = 80 years or older (top-coded). | Years | 0.00% |
+| `race_ethnicity_code` | `RIDRETH3` | `1` = Mexican American; `2` = Other Hispanic; `3` = Non-Hispanic White; `4` = Non-Hispanic Black; `6` = Non-Hispanic Asian; `7` = Other race, including multiracial. Code `5` is not used. | Categorical code; none | 0.00% |
+| `education_level_code` | `DMDEDUC2` | Adults 20+: `1` = Less than 9th grade; `2` = 9th–11th grade (including 12th grade without diploma); `3` = High-school graduate/GED; `4` = Some college or AA degree; `5` = College graduate or above; `7` = Refused; `9` = Don't know. Not asked for participants under 20. | Ordinal categorical code; none | 15.37% |
+| `marital_status_code` | `DMDMARTZ` | Adults 20+: `1` = Married/living with partner; `2` = Widowed/divorced/separated; `3` = Never married; `77` = Refused; `99` = Don't know. Not asked for participants under 20. | Categorical code; none | 15.37% |
+| `family_income_to_poverty_ratio` | `INDFMPIR` | Continuous family-income-to-poverty-guideline ratio: `0.00–4.98` as released; `5.00` means 5.00 or more (top-coded). | Ratio; unitless | 13.47% |
 
-### Strategy 2: Demographics + questionnaire
+### 5.3 Fasting and diabetes questionnaire variables
 
-This is the reduced predictor dataset. It contains:
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `fasting_duration_hours` | `PHAFSTHR` | Hours between the last non-water food/drink and venipuncture. `0–29` = reported hours; `30` = 30 hours or more. | Hours | 0.00% |
+| `fasting_duration_minutes` | `PHAFSTMN` | Minute component of the same fasting interval: `0–59`. It is stored separately from hours. | Minutes | 0.00% |
+| `doctor_diagnosed_diabetes_code` | `DIQ010` | `1` = Yes; `2` = No; `3` = Borderline; `7` = Refused; `9` = Don't know. | Categorical code; none | 0.00% |
+| `ever_told_prediabetes_code` | `DIQ160` | `1` = Yes; `2` = No; `7` = Refused; `9` = Don't know. | Categorical code; none | 16.58% |
+| `currently_taking_insulin_code` | `DIQ050` | `1` = Yes; `2` = No; `7` = Refused; `9` = Don't know. Asked within the diabetes questionnaire's skip pattern, not as a universal question to every participant. | Categorical code; none | 86.05% |
+| `currently_taking_diabetes_pills_code` | `DIQ070` | `1` = Yes; `2` = No; `7` = Refused; `9` = Don't know. Asked only after the relevant diabetes/prediabetes questionnaire routing. | Categorical code; none | 74.27% |
 
-- Demographic variables and survey-design fields
-- Fasting duration, diabetes history, physical activity, smoking, alcohol and sleep questionnaire variables
-- The same HOMA-IR outcome and fasting subsample weight
+### 5.4 Physical-activity variables: pre-COVID `P_PAQ`
 
-The fasting laboratory files are still used to construct the outcome and identify the eligible fasting sample. They are not included as predictors in Strategy 2. In other words, “demographics + questionnaire” describes the predictor information, not how the HOMA-IR outcome is obtained.
+These names map to the **2017–March 2020 adult physical-activity questionnaire**. The yes/no activity questions use `1` = Yes, `2` = No, `7` = Refused, and `9` = Don't know. Follow-up day questions use `1–7` days per typical week, `77` = Refused, and `99` = Don't know. The follow-up questions are skipped when the preceding answer does not require them, so a blank follow-up is often structurally inapplicable rather than a failed response.
 
-## 5. How the merging works
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `vigorous_work_activity_code` | `PAQ605` | Whether work/chores involve vigorous-intensity activity: `1` Yes; `2` No; `7` Refused; `9` Don't know. | Categorical code; none | 11.81% |
+| `vigorous_work_activity_days` | `PAQ610` | Days per typical week doing vigorous work activity: `1–7`; `77` Refused; `99` Don't know. Follow-up to `PAQ605`. | Days/week | 77.62% |
+| `vigorous_work_activity_minutes` | `PAD615` | Duration of vigorous work activity on a typical day; numerical duration, generally at least 10 minutes and below 24 hours. NHANES special values: `7777` Refused; `9999` Don't know. | Minutes/day | 77.77% |
+| `moderate_work_activity_code` | `PAQ620` | Whether work/chores involve moderate-intensity activity: `1` Yes; `2` No; `7` Refused; `9` Don't know. | Categorical code; none | 11.81% |
+| `moderate_work_activity_days` | `PAQ625` | Days per typical week doing moderate work activity: `1–7`; `77` Refused; `99` Don't know. Follow-up to `PAQ620`. | Days/week | 61.73% |
+| `moderate_work_activity_minutes` | `PAD630` | Duration of moderate work activity on a typical day; numerical duration, generally at least 10 minutes and below 24 hours. NHANES special values: `7777` Refused; `9999` Don't know. | Minutes/day | 61.92% |
+| `walk_or_bicycle_transportation_code` | `PAQ635` | Whether the participant walks or bicycles for transportation for at least 10 continuous minutes: `1` Yes; `2` No; `7` Refused; `9` Don't know. | Categorical code; none | 11.81% |
+| `transportation_activity_days` | `PAQ640` | Days per typical week walking/bicycling for transportation: `1–7`; `77` Refused; `99` Don't know. Follow-up to `PAQ635`. | Days/week | 79.16% |
+| `transportation_activity_minutes` | `PAD645` | Duration of walking/bicycling for transportation on a typical day; numerical duration, generally at least 10 minutes and below 24 hours. NHANES special values: `7777` Refused; `9999` Don't know. | Minutes/day | 79.31% |
+| `vigorous_recreational_activity_code` | `PAQ650` | Whether the participant does vigorous sports, fitness, or recreational activity: `1` Yes; `2` No; `7` Refused; `9` Don't know. | Categorical code; none | 11.81% |
+| `vigorous_recreational_activity_days` | `PAQ655` | Days per typical week doing vigorous recreational activity: `1–7`; `77` Refused; `99` Don't know. Follow-up to `PAQ650`. | Days/week | 78.27% |
+| `vigorous_recreational_activity_minutes` | `PAD660` | Duration of vigorous recreational activity on a typical day; numerical duration, generally at least 10 minutes and below 24 hours. NHANES special values: `7777` Refused; `9999` Don't know. | Minutes/day | 78.29% |
+| `moderate_recreational_activity_code` | `PAQ665` | Whether the participant does moderate sports, fitness, or recreational activity: `1` Yes; `2` No; `7` Refused; `9` Don't know. | Categorical code; none | 11.81% |
+| `moderate_recreational_activity_days` | `PAQ670` | Days per typical week doing moderate recreational activity: `1–7`; `77` Refused; `99` Don't know. Follow-up to `PAQ665`. | Days/week | 63.85% |
+| `moderate_recreational_activity_minutes` | `PAD675` | Duration of moderate recreational activity on a typical day; numerical duration, generally at least 10 minutes and below 24 hours. NHANES special values: `7777` Refused; `9999` Don't know. | Minutes/day | 63.94% |
+| `sedentary_activity_minutes_per_day` | `PAD680` | Usual time sitting on a typical day, excluding sleep. Public-file values are `0–1320`; `7777` Refused; `9999` Don't know. | Minutes/day | 11.96% |
 
-- `SEQN` is the participant-level merge key in every component.
-- HOMA-IR is created first from insulin and glucose.
-- The HOMA-IR table is then merged with demographics.
-- Questionnaire files are added to create Strategy 2.
-- Examination and the remaining laboratory files are added to create Strategy 1.
-- Left joins are used after the outcome table is created. This keeps the participants with a valid HOMA-IR outcome even when an optional questionnaire or examination variable is missing.
-- The notebook checks that each component has no duplicate `SEQN) values before a one-to-one merge.
-- Missing values remain missing. The notebook does not perform imputation, complete-case deletion, age filtering, or questionnaire recoding.
+### 5.5 Smoking, alcohol, and sleep variables
 
-The participant identifier is renamed from `SEQN` to `participant_id` in the exported CSV files.
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `smoked_100_cigarettes_lifetime_code` | `SMQ020` | Ever smoked at least 100 cigarettes: `1` = Yes; `2` = No; `7` = Refused; `9` = Don't know. | Categorical code; none | 11.81% |
+| `current_cigarette_smoking_code` | `SMQ040` | Current smoking status: `1` = Every day; `2` = Some days; `3` = Not at all; `7` = Refused; `9` = Don't know. This question follows the smoking questionnaire routing. | Categorical code; none | 63.37% |
+| `ever_consumed_alcohol_code` | `ALQ111` | Ever had at least one alcoholic drink (per NHANES definition): `1` = Yes; `2` = No; `7` = Refused; `9` = Don't know. | Categorical code; none | 16.93% |
+| `alcohol_use_frequency_code` | `ALQ121` | Frequency of drinking in the past 12 months: `0` = Never in the last year; `1` = Every day; `2` = Nearly every day; `3` = 3–4 times/week; `4` = 2 times/week; `5` = Once/week; `6` = 2–3 times/month; `7` = Once/month; `8` = 7–11 times/year; `9` = 3–6 times/year; `10` = 1–2 times/year; `77` = Refused; `99` = Don't know. | Ordered frequency category; none | 24.74% |
+| `average_alcoholic_drinks_per_day` | `ALQ130` | Average number of drinks on drinking days in the past 12 months: `1–13` = reported number; `15` = 15 or more; `777` = Refused; `999` = Don't know. NHANES instructs responses below one drink to be entered as 1. | Drinks per drinking day | 41.79% |
+| `days_with_4_or_5_drinks_past_year` | `ALQ142` | Frequency category for days with at least 4 drinks for women or 5 for men in the past year. Codes use the frequency scale: `0` = Never in the last year; `1–10` = the ALQ121 frequency categories; `777` = Refused; `999` = Don't know. Despite this output name, the raw field is a frequency category, not a literal count of calendar days. | Ordered frequency category; none | 41.79% |
+| `weekday_sleep_hours` | `SLD012` | Usual sleep hours on weekdays/workdays: `2` = less than 3 hours; `3–13.5` = reported hours; `14` = 14 hours or more. | Hours/night | 8.45% |
+| `weekend_sleep_hours` | `SLD013` | Usual sleep hours on weekends/non-workdays: `2` = less than 3 hours; `3–13.5` = reported hours; `14` = 14 hours or more. | Hours/night | 8.48% |
 
-## 6. Variable naming and cross-period comparability
+Sleep variables are NHANES-derived reports of the main sleep period. They should not automatically be interpreted as total 24-hour sleep including naps.
 
-NHANES variable codes are renamed to readable names such as `age_years`, `bmi_kg_m2`, `waist_circumference_cm`, `hba1c_percent`, `hdl_cholesterol_mg_dl`, and `triglycerides_mg_dl`.
+### 5.6 Body measurements and blood pressure
 
-Some NHANES question wording and variable names changed between the periods. The clearest example is physical activity: the pre-pandemic `P_PAQ` file contains work, transportation and recreational activity items, while `PAQ_L` in the 2021–2023 cycle uses a different set of leisure-time activity questions. The notebook keeps these fields under names that describe their actual question concepts. It does not claim that differently worded questions are identical. Check the CDC codebooks before treating any such field as directly comparable in later analyses.
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `body_weight_kg` | `BMXWT` | Measured body weight; continuous numeric measure. Pre-COVID public-file range: 3.2–254.3. | kg | 1.49% |
+| `height_cm` | `BMXHT` | Standing height; continuous numeric measure. Pre-COVID public-file range: 78.3–199.6. | cm | 1.64% |
+| `bmi_kg_m2` | `BMXBMI` | NHANES body mass index, calculated as weight (kg) / height (m)² and rounded to one decimal place. Pre-COVID public-file range: 11.9–92.3. | kg/m² | 1.75% |
+| `waist_circumference_cm` | `BMXWAIST` | Measured waist circumference; continuous numeric measure. Pre-COVID public-file range: 40.0–187.5. | cm | 4.24% |
+| `systolic_bp_reading_1_mmhg` | `BPXOSY1` | First oscillometric systolic blood-pressure reading; continuous numeric measurement. | mmHg | 9.82% |
+| `systolic_bp_reading_2_mmhg` | `BPXOSY2` | Second oscillometric systolic blood-pressure reading; continuous numeric measurement. | mmHg | 9.90% |
+| `systolic_bp_reading_3_mmhg` | `BPXOSY3` | Third oscillometric systolic blood-pressure reading; continuous numeric measurement. | mmHg | 10.16% |
+| `diastolic_bp_reading_1_mmhg` | `BPXODI1` | First oscillometric diastolic blood-pressure reading; continuous numeric measurement. | mmHg | 9.82% |
+| `diastolic_bp_reading_2_mmhg` | `BPXODI2` | Second oscillometric diastolic blood-pressure reading; continuous numeric measurement. | mmHg | 9.90% |
+| `diastolic_bp_reading_3_mmhg` | `BPXODI3` | Third oscillometric diastolic blood-pressure reading; continuous numeric measurement. | mmHg | 10.16% |
+| `pulse_reading_1_bpm` | `BPXOPLS1` | Pulse associated with the first oscillometric reading; continuous numeric measurement. | beats/minute (bpm) | 16.52% |
+| `pulse_reading_2_bpm` | `BPXOPLS2` | Pulse associated with the second oscillometric reading; continuous numeric measurement. | beats/minute (bpm) | 16.61% |
+| `pulse_reading_3_bpm` | `BPXOPLS3` | Pulse associated with the third oscillometric reading; continuous numeric measurement. | beats/minute (bpm) | 16.82% |
+| `mean_systolic_bp_mmhg` | Derived from `BPXOSY1–BPXOSY3` | Row-wise arithmetic mean of available systolic readings; pandas skips missing readings. A mean can therefore be based on one, two, or three readings. | mmHg | 9.82% |
+| `mean_diastolic_bp_mmhg` | Derived from `BPXODI1–BPXODI3` | Row-wise arithmetic mean of available diastolic readings; pandas skips missing readings. | mmHg | 9.82% |
+| `mean_pulse_bpm` | Derived from `BPXOPLS1–BPXOPLS3` | Row-wise arithmetic mean of available pulse readings; pandas skips missing readings. | beats/minute (bpm) | 16.52% |
 
-Questionnaire response codes are retained in their CDC form. Their meanings should be checked in the relevant codebook before recoding them for analysis.
+The ranges in the NHANES public codebooks are observed data ranges, not diagnostic cutoffs or clinical normal ranges. No categorical clinical thresholds are applied in the preparation notebook.
 
-## 7. CSV files created by the notebook
+### 5.7 Laboratory predictors
 
-The notebook writes these four files to `MERGED_DATA`:
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `hba1c_percent` | `LBXGH` | Glycohemoglobin (HbA1c); continuous laboratory measurement. Pre-COVID public-file range: 2.8–16.2. | % | 0.19% |
+| `hdl_cholesterol_mg_dl` | `LBDHDD` | Direct HDL cholesterol; continuous laboratory measurement. Pre-COVID public-file range: 5–189. | mg/dL | 0.06% |
+| `triglycerides_mg_dl` | `LBXTR` | Serum triglycerides; continuous laboratory measurement. Pre-COVID public-file range: 10–2684. | mg/dL | 0.06% |
+| `ldl_cholesterol_friedewald_mg_dl` | `LBDLDL` | Calculated LDL cholesterol using the Friedewald equation: total cholesterol − HDL cholesterol − triglycerides/5. NHANES releases it as an integer mg/dL value and it is missing when triglycerides are outside the equation's applicable range (the documentation specifies triglycerides below 400 mg/dL). Pre-COVID public-file range: 7–357. | mg/dL | 0.78% |
+| `total_cholesterol_mg_dl` | `LBXTC` | Serum total cholesterol; continuous laboratory measurement. Pre-COVID public-file range: 71–446. | mg/dL | 0.06% |
 
-| CSV file | Contents |
-|---|---|
-| `pre_covid.csv` | Pre-COVID Strategy 1 |
-| `pre_covid_demography_questionnaire.csv` | Pre-COVID Strategy 2 |
-| `post_covid.csv` | Post-COVID Strategy 1 |
-| `post_covid_demography_questionnaire.csv` | Post-COVID Strategy 2 |
+## 6. Interpreting the supplied training missingness
 
-The `ANALYSIS` folders are intentionally left empty for now.
+The percentages below should not be treated as a pure measure of respondent refusal or data-collection failure. NHANES variables have different target ages and questionnaire routing.
 
-## 8. Run the notebook
+1. **Education and marital status:** `DMDEDUC2` and `DMDMARTZ` are adult variables for participants aged 20 years and older. Their missingness can therefore reflect age-based ineligibility.
+2. **Physical activity, smoking, and alcohol:** The pre-COVID adult physical-activity, cigarette-smoking, and alcohol questions are generally targeted to adults aged 18 years and older. Participants outside the eligible age range contribute structural missingness.
+3. **Follow-up activity fields:** Days and minutes are collected only after the relevant screening question and follow NHANES skip logic. A large missing percentage in a follow-up field does not mean that every blank is an unknown activity duration.
+4. **Diabetes medication fields:** Insulin and diabetes-pill questions are asked only for participants routed into the relevant diabetes-questionnaire section. Their high missingness is expected to include structural skips.
+5. **Alcohol frequency and quantity:** Alcohol questions are routed based on previous responses. For example, a participant reporting no alcohol use can have no response to later quantity/frequency items by design.
+6. **Continuous examination/laboratory fields:** Missingness may reflect eligibility, inability to obtain a measurement, specimen availability, or laboratory-specific release rules. It should still be investigated before modelling.
 
-Open the repository in Jupyter Notebook or JupyterLab, open `prepare_nhanes_datasets.ipynb`, and run all cells from the repository root.
+The training missingness figures were calculated or supplied separately from the NHANES codebook frequencies. They describe the supplied training partition, not the entire NHANES source files. The current notebook does not compute a train/test missingness report.
 
-Required Python packages:
+**Recommended data-cleaning rule:** Preserve the original raw-coded columns. Create explicit cleaned versions in a later preprocessing pipeline by mapping the documented refusal/don't-know codes to missing values, and separately identify structural skips where possible. Do not convert every blank to “No”, and do not convert every missing follow-up to zero. A blank activity-duration field after a “No” answer is not equivalent to zero observed minutes unless the analysis defines and justifies that transformation.
+
+## 7. Output CSV files
+
+The notebook writes these files to `MERGED_DATA/`:
+
+| CSV file | Period | Strategy | Columns |
+|---|---|---|---:|
+| `pre_covid.csv` | 2017–March 2020 | Strategy 1: demographics + questionnaires + examination + selected non-target laboratory predictors | 63 |
+| `pre_covid_demography_questionnaire.csv` | 2017–March 2020 | Strategy 2: demographics + questionnaires | 42 |
+| `post_covid.csv` | August 2021–August 2023 | Strategy 1 | 54 |
+| `post_covid_demography_questionnaire.csv` | August 2021–August 2023 | Strategy 2 | 33 |
+
+The notebook's reported creation counts are 4,625 pre-COVID HOMA-IR participants and 3,483 post-COVID HOMA-IR participants. These are the notebook's saved-dataset counts, not train/test partition sizes.
+
+Both strategies within a period are built from the same HOMA-IR participant list. The full-feature strategy adds body measurements, blood pressure, HbA1c, HDL, triglycerides/LDL, and total cholesterol. The reduced strategy does not include those additional examination and laboratory predictor components.
+
+## 8. Important cross-period comparability note
+
+The pre-COVID physical-activity variables in Section 5.4 are from `P_PAQ` and capture work activity, transport activity, and recreational activity. The August 2021–August 2023 `PAQ_L` questionnaire uses different leisure-time activity fields (including frequency and frequency-unit variables) alongside sedentary time. The post-COVID notebook therefore maps these fields to separate names such as `moderate_leisure_activity_frequency`, `moderate_leisure_activity_frequency_unit`, and `vigorous_leisure_activity_minutes`.
+
+Do **not** treat pre-COVID work/transport/recreation measures and post-COVID leisure-time measures as identical variables merely because they refer generally to physical activity. Any temporal comparison should first establish a defensible common construct, compatible measurement scale, and appropriate harmonization strategy. The notebook preserves the distinct post-COVID names instead of claiming item-level equivalence.
+
+## 9. Merge and validation procedure
+
+- `SEQN` is the merge key in each NHANES component and is renamed to `participant_id` in the exported CSVs.
+- XPT columns are standardized to uppercase before selecting variables.
+- Each source file is checked for a valid, non-missing `SEQN` and duplicate participant IDs.
+- Component merges use left joins with one-to-one validation, preserving the eligible HOMA-IR sample when optional predictors are missing.
+- The insulin and glucose files are inner-joined first because both measurements are required to calculate HOMA-IR.
+- Fasting weights are checked across the insulin and glucose files.
+- The two predictor strategies are checked to contain the same participant IDs within each period.
+- The notebook checks that exported HOMA-IR is finite, fasting weights are positive, survey-design fields are present, and raw insulin/glucose columns are absent.
+- Missing values are retained. The notebook does not impute, remove complete cases, apply a general age filter, recode questionnaire sentinel values, or create train/test splits.
+- The notebook calculates the means of the available blood-pressure/pulse readings but retains the individual readings as separate columns.
+
+## 10. Train/test handling for subsequent modelling
+
+When creating a training and test partition from one of the exported CSVs:
+
+1. Split participants/rows, not columns. The train and test partitions must retain the same variable definitions and compatible column schema.
+2. Keep `participant_id` for tracking and audit, but do not use it as a predictive feature.
+3. Keep `homa_ir` as the outcome. Do not include it in the predictor matrix.
+4. Do not include fasting insulin or fasting glucose as predictors; they are used to calculate HOMA-IR and have already been excluded from the exported CSVs.
+5. Fit imputation, encoding, scaling, feature selection, and any other learned preprocessing on the training partition only. Apply the fitted transformations to the test partition without refitting.
+6. Calculate and report missingness separately in train and test. Large train/test differences should be investigated, especially for variables with NHANES age restrictions and conditional skip patterns.
+7. Treat the fasting weight, survey stratum, and PSU as survey-design information. Whether and how to use the weight in predictive model fitting is a separate methodological decision; do not automatically treat the sampling weight or design IDs as ordinary clinical predictors.
+8. Keep pre-COVID and post-COVID periods separate unless a later analysis explicitly harmonizes the survey designs, measures, and weight handling.
+
+## 11. Run the preparation notebook
+
+From the repository root, install the notebook's required packages:
 
 ```bash
 pip install --upgrade pandas numpy
 ```
 
-## References
+Open `prepare_nhanes_datasets.ipynb` in Jupyter Notebook or JupyterLab, restart the kernel, and run all cells. The notebook contains the imports, mappings, functions, checks, and file-writing steps.
 
-1. CDC/NCHS. **NHANES 2017–March 2020 Insulin (P_INS) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_INS.htm
+## 12. NHANES documentation and methodological references
 
-2. CDC/NCHS. **NHANES 2017–March 2020 Plasma Fasting Glucose (P_GLU) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_GLU.htm
+The codebook links below are the primary source for the variable labels, target ages, response codes, and measurement units. Use the codebook for the relevant survey period when working with post-COVID variables.
 
-3. CDC/NCHS. **NHANES August 2021–August 2023 Insulin (INS_L) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/INS_L.htm
+### Pre-COVID: 2017–March 2020
 
-4. CDC/NCHS. **NHANES August 2021–August 2023 Plasma Fasting Glucose (GLU_L) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/GLU_L.htm
+1. [Demographics and sample weights (P_DEMO)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm)
+2. [Body measures (P_BMX)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_BMX.htm)
+3. [Blood pressure - oscillometric (P_BPXO)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_BPXO.htm)
+4. [Fasting questionnaire (P_FASTQX)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_FASTQX.htm)
+5. [Diabetes questionnaire (P_DIQ)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm)
+6. [Physical activity questionnaire (P_PAQ)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.htm)
+7. [Smoking - cigarette use (P_SMQ)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQ.htm)
+8. [Alcohol use (P_ALQ)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm)
+9. [Sleep disorders (P_SLQ)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SLQ.htm)
+10. [Glycohemoglobin (P_GHB)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_GHB.htm)
+11. [HDL cholesterol (P_HDL)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_HDL.htm)
+12. [LDL cholesterol and triglycerides (P_TRIGLY)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_TRIGLY.htm)
+13. [Total cholesterol (P_TCHOL)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_TCHOL.htm)
+14. [Insulin (P_INS)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_INS.htm)
+15. [Plasma fasting glucose (P_GLU)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_GLU.htm)
 
-5. CDC/NCHS. **NHANES 2017–March 2020 Demographics (P_DEMO) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm
+### Post-COVID: August 2021–August 2023
 
-6. CDC/NCHS. **NHANES August 2021–August 2023 Demographics (DEMO_L) documentation.**  
-   https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm
+1. [Demographics and sample weights (DEMO_L)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm)
+2. [Physical activity questionnaire (PAQ_L)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/PAQ_L.htm)
+3. [Insulin (INS_L)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/INS_L.htm)
+4. [Plasma fasting glucose (GLU_L)](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/GLU_L.htm)
 
-7. CDC/NCHS. **NHANES Analytic Guidelines.**  
-   https://wwwn.cdc.gov/nchs/nhanes/analyticguidelines.aspx
+### Survey methods and HOMA
 
-8. Matthews, D. R., et al. (1985). **Homeostasis model assessment: insulin resistance and beta-cell function from fasting plasma glucose and insulin concentrations in man.** Diabetologia, 28, 412–419.  
-   https://pubmed.ncbi.nlm.nih.gov/3899825/
+- [NHANES Analytic Guidelines](https://wwwn.cdc.gov/nchs/nhanes/analyticguidelines.aspx)
+- Matthews, D. R., Hosker, J. P., Rudenski, A. S., Naylor, B. A., Treacher, D. F., & Turner, R. C. (1985). *Homeostasis model assessment: insulin resistance and beta-cell function from fasting plasma glucose and insulin concentrations in man*. Diabetologia, 28, 412–419. [PubMed record](https://pubmed.ncbi.nlm.nih.gov/3899825/)
+
+---
+
+**Documentation note:** This file documents the current data-preparation notebook and the pre-COVID full-feature training missingness summary supplied for it. It does not claim that test-set missingness has been calculated, that a train/test split already exists in the repository, or that the pre- and post-COVID questionnaire instruments are fully interchangeable.
