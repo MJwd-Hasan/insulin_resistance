@@ -209,6 +209,334 @@ The August 2021–August 2023 file uses a different, leisure-time physical-activ
 
 The frequency quantity and frequency unit are a pair. For example, a value of 3 with unit `W` means three sessions per week; a value of 3 with unit `M` means three sessions per month. Do not model the quantity alone as if it were already “times per week.” The time-per-occasion fields are reported as minutes in the released variables. NHANES advises checking unusually large reported durations; values at or above 24 hours are excluded by the questionnaire's hard edits.
 
+
+### 5.9 Explicit code-to-meaning tables for coded variables
+
+This section is intended to let an analyst interpret the values printed by `train[var].unique()`. The tables give the **meaning of each source code**, not merely the observed order in which values happened to appear in the training data. A source-defined code may be absent from this particular training sample and still be a valid code in the NHANES codebook.
+
+**Do not apply one global rule to codes 7 and 9.** Their meanings depend on the variable. For example, in `race_ethnicity_code`, 7 means “Other race, including multiracial”; in some questionnaire variables, 7 means “Refused”. Likewise, 9 can be a valid frequency category in one variable and “Don't know” in another. Recode special values variable by variable.
+
+#### `sex_code` — `RIAGENDR`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Male | Valid nominal category |
+| 2 | Female | Valid nominal category |
+| `NaN` | Missing | Missing |
+
+The NHANES SAS label for `RIAGENDR` is “Gender”; the public-use codes are 1 = Male and 2 = Female. Thus your observed values `[2, 1]` mean Female and Male, respectively. This is nominal, not a numeric scale. Source: [P_DEMO codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `race_ethnicity_code` — `RIDRETH3`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Mexican American | Valid nominal category |
+| 2 | Other Hispanic | Valid nominal category |
+| 3 | Non-Hispanic White | Valid nominal category |
+| 4 | Non-Hispanic Black | Valid nominal category |
+| 6 | Non-Hispanic Asian | Valid nominal category |
+| 7 | Other race, including multiracial | Valid nominal category |
+| `NaN` | Missing | Missing |
+
+Code 5 is not used in `RIDRETH3`. Your observed six values are exactly the six released categories. In particular, **do not recode 7 as refused or missing**. Source: [P_DEMO codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `education_level_code` — `DMDEDUC2`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Less than 9th grade | Valid ordered level |
+| 2 | 9th–11th grade, including 12th grade without diploma | Valid ordered level |
+| 3 | High-school graduate/GED or equivalent | Valid ordered level |
+| 4 | Some college or Associate of Arts degree | Valid ordered level |
+| 5 | College graduate or above | Valid ordered level |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Not released / not asked / missing | Missing |
+
+This is **ordinal categorical**: the five education levels have a natural order, but the numerical gaps between codes are not equal educational increments. Your observed code 9 is “Don't know”, not a ninth education category. This item is released for adults aged 20 years and older, which explains some structural missingness. Source: [P_DEMO codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `marital_status_code` — `DMDMARTZ`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Married / living with partner | Valid nominal category |
+| 2 | Widowed / divorced / separated | Valid nominal category |
+| 3 | Never married | Valid nominal category |
+| 77 | Refused | Recode to missing |
+| 99 | Don't know | Recode to missing |
+| `NaN` | Not released / not asked / missing | Missing |
+
+This variable is **nominal**, not ordinal. NHANES releases it for adults aged 20 years and older and collapses the original marital categories into these three public categories. Source: [P_DEMO codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `survey_stratum` — `SDMVSTRA`
+
+| Value / range | NHANES meaning | Treatment |
+|---|---|---|
+| 149–172 | Masked variance pseudo-stratum identifiers in the 2017–March 2020 pre-pandemic file | Nominal survey-design ID; not an ordered measurement |
+| `NaN` | Missing | Should be absent in the current exported analytic sample |
+
+The 2017–March 2020 file contains 24 masked variance strata. A stratum number is only an identifier; stratum 172 is not “greater” in a quantitative sense than stratum 149. Your diagnostic may call this variable numeric because it has more than ten distinct values, but its analytical type is a survey-design grouping identifier. Source: [P_DEMO codebook and analytic notes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `survey_psu` — `SDMVPSU`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Masked variance pseudo-PSU identifier | Nominal survey-design ID |
+| 2 | Masked variance pseudo-PSU identifier | Nominal survey-design ID |
+| 3 | Masked variance pseudo-PSU identifier | Nominal survey-design ID |
+| `NaN` | Missing | Should be absent in the current exported analytic sample |
+
+The NHANES file documents one to three PSU codes within the masked design. The values `[1, 2, 3]` are **not** a scale and should not be interpreted as low/medium/high. Use PSU together with the stratum and the appropriate fasting subsample weight for survey-design estimation. Source: [P_DEMO codebook and analytic notes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DEMO.htm).
+
+#### `doctor_diagnosed_diabetes_code` — `DIQ010`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 3 | Borderline | Valid nominal response; do not merge with No automatically |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Missing | Missing |
+
+Your observed value 3 means Borderline, not a numeric severity level. Source: [P_DIQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm).
+
+#### `ever_told_prediabetes_code` — `DIQ160`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Missing / not asked by age or questionnaire routing | Missing |
+
+Your observed 1, 2, and 9 values mean Yes, No, and Don't know. This item is targeted to participants aged 12 years and older; values can be missing for younger participants or according to routing. Source: [P_DIQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm).
+
+#### `currently_taking_insulin_code` — `DIQ050`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Not asked due to diabetes-questionnaire routing / missing | Missing |
+
+Your observed values 1 and 2 mean Yes and No. A `NaN` here must not automatically be interpreted as No: NHANES routes this question based on previous diabetes responses. Source: [P_DIQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm).
+
+#### `currently_taking_diabetes_pills_code` — `DIQ070`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Not asked due to diabetes-questionnaire routing / missing | Missing |
+
+Your observed value 9 means Don't know, not “category 9”. Missingness is also affected by the questionnaire's diabetes-history routing. Source: [P_DIQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_DIQ.htm).
+
+#### Yes/no physical-activity fields
+
+The following five variables have the same NHANES response convention in the 2017–March 2020 physical-activity questionnaire:
+
+| Variable | NHANES source | 1 | 2 | 7 | 9 |
+|---|---|---|---|---|---|
+| `vigorous_work_activity_code` | `PAQ605` | Yes | No | Refused | Don't know |
+| `moderate_work_activity_code` | `PAQ620` | Yes | No | Refused | Don't know |
+| `walk_or_bicycle_transportation_code` | `PAQ635` | Yes | No | Refused | Don't know |
+| `vigorous_recreational_activity_code` | `PAQ650` | Yes | No | Refused | Don't know |
+| `moderate_recreational_activity_code` | `PAQ665` | Yes | No | Refused | Don't know |
+
+These are nominal categorical variables. Your unique-value output may show only a subset of the source-defined codes (for example, 1 and 2, or 1, 2, and 9). Do not assume a code that is absent from the training sample is invalid in the codebook. Source: [P_PAQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.htm).
+
+#### Physical-activity days-per-week fields
+
+These are **discrete numeric counts**, not nominal categories. They have a meaningful quantity (days in a typical week) and a natural order. The numeric count is 1–7; the 77/99 values are response-status codes, not counts.
+
+| Variable | NHANES source | 1–7 | 77 | 99 | `NaN` |
+|---|---|---|---|---|---|
+| `vigorous_work_activity_days` | `PAQ610` | Number of days/week | Refused | Don't know | Not answered / skip pattern |
+| `moderate_work_activity_days` | `PAQ625` | Number of days/week | Refused | Don't know | Not answered / skip pattern |
+| `transportation_activity_days` | `PAQ640` | Number of days/week | Refused | Don't know | Not answered / skip pattern |
+| `vigorous_recreational_activity_days` | `PAQ655` | Number of days/week | Refused | Don't know | Not answered / skip pattern |
+| `moderate_recreational_activity_days` | `PAQ670` | Number of days/week | Refused | Don't know | Not answered / skip pattern |
+
+For example, `vigorous_work_activity_days = 5` means five days in a typical week, not category number five. If the preceding yes/no question was No, the follow-up is normally skipped; do not fill that skip with zero unless your chosen derived-feature definition deliberately interprets a “No” as zero days and documents that transformation. Source: [P_PAQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.htm).
+
+#### Activity-duration and sedentary-time special codes
+
+The following duration fields are numeric measurements, not category codes. Their special values must be removed from the numeric scale before analysis.
+
+| Variables | NHANES source fields | Numeric measurement | Special values |
+|---|---|---|---|
+| `vigorous_work_activity_minutes` | `PAD615` | Minutes on a typical day | 7777 = Refused; 9999 = Don't know |
+| `moderate_work_activity_minutes` | `PAD630` | Minutes on a typical day | 7777 = Refused; 9999 = Don't know |
+| `transportation_activity_minutes` | `PAD645` | Minutes on a typical day | 7777 = Refused; 9999 = Don't know |
+| `vigorous_recreational_activity_minutes` | `PAD660` | Minutes on a typical day | 7777 = Refused; 9999 = Don't know |
+| `moderate_recreational_activity_minutes` | `PAD675` | Minutes on a typical day | 7777 = Refused; 9999 = Don't know |
+| `sedentary_activity_minutes_per_day` | `PAD680` | Minutes sitting on a typical day | 7777 = Refused; 9999 = Don't know |
+
+The activity-duration questions permit interviewers to record a duration expressed as minutes or hours, while the public-use field labels and codebook tables describe the variables as minutes. Do not apply an additional hours-to-minutes conversion to the released numeric column unless you have verified that the raw values in your particular file are still in hours. NHANES codebook hard edits restrict activity durations to under 24 hours. Source: [P_PAQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_PAQ.htm).
+
+#### `smoked_100_cigarettes_lifetime_code` — `SMQ020`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Missing / not asked | Missing |
+
+This is a yes/no history field, not a numeric quantity. Source: [P_SMQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQ.htm).
+
+#### `current_cigarette_smoking_code` — `SMQ040`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Every day | Valid ordered response |
+| 2 | Some days | Valid ordered response |
+| 3 | Not at all | Valid ordered response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Missing / not asked by routing | Missing |
+
+This is an ordered categorical response (daily → some days → not at all), but the distance between levels is not a measured numeric interval. Source: [P_SMQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SMQ.htm).
+
+#### `ever_consumed_alcohol_code` — `ALQ111`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1 | Yes | Valid nominal response |
+| 2 | No | Valid nominal response |
+| 7 | Refused | Recode to missing |
+| 9 | Don't know | Recode to missing |
+| `NaN` | Missing / not asked | Missing |
+
+This is a yes/no history response. Source: [P_ALQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm).
+
+#### `alcohol_use_frequency_code` — `ALQ121`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 0 | Never in the last year | Valid ordered frequency category |
+| 1 | Every day | Valid ordered frequency category |
+| 2 | Nearly every day | Valid ordered frequency category |
+| 3 | 3–4 times a week | Valid ordered frequency category |
+| 4 | 2 times a week | Valid ordered frequency category |
+| 5 | Once a week | Valid ordered frequency category |
+| 6 | 2–3 times a month | Valid ordered frequency category |
+| 7 | Once a month | Valid ordered frequency category |
+| 8 | 7–11 times in the last year | Valid ordered frequency category |
+| 9 | 3–6 times in the last year | Valid ordered frequency category |
+| 10 | 1–2 times in the last year | Valid ordered frequency category |
+| 77 | Refused | Recode to missing |
+| 99 | Don't know | Recode to missing |
+| `NaN` | Missing / routed out | Missing |
+
+**This variable is categorical despite having more than ten unique values** when the two nonresponse codes are present. The values are response labels, not a continuous frequency count. The source coding increases from more frequent to less frequent responses across 1–10, with 0 reserved for never; don't interpret the raw code as a linear number of drinking days. Source: [P_ALQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm).
+
+#### `average_alcoholic_drinks_per_day` — `ALQ130`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 1–13 | Reported average number of drinks on days when the respondent drank (values below one were entered as 1) | Discrete numeric count |
+| 15 | 15 drinks or more | Top-coded upper category; not exactly 15 |
+| 777 | Refused | Recode to missing |
+| 999 | Don't know | Recode to missing |
+| `NaN` | Missing / routed out | Missing |
+
+This is a discrete count-like amount, not a nominal category. Treat 15 as top-coded (15 or more), and remove 777/999 from the numeric scale. The source codebook's released frequency table lists values 1–13 and 15; do not invent a level 14 if it is not present in the release. Source: [P_ALQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm).
+
+#### `days_with_4_or_5_drinks_past_year` — `ALQ142`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 0 | Never in the last year | Valid ordered frequency category |
+| 1 | Every day | Valid ordered frequency category |
+| 2 | Nearly every day | Valid ordered frequency category |
+| 3 | 3–4 times a week | Valid ordered frequency category |
+| 4 | 2 times a week | Valid ordered frequency category |
+| 5 | Once a week | Valid ordered frequency category |
+| 6 | 2–3 times a month | Valid ordered frequency category |
+| 7 | Once a month | Valid ordered frequency category |
+| 8 | 7–11 times in the last year | Valid ordered frequency category |
+| 9 | 3–6 times in the last year | Valid ordered frequency category |
+| 10 | 1–2 times in the last year | Valid ordered frequency category |
+| 77 | Refused | Recode to missing |
+| 99 | Don't know | Recode to missing |
+| `NaN` | Missing / routed out | Missing |
+
+Despite the current exported name containing the word `days`, `ALQ142` is a **frequency response category**, not a literal integer count of calendar days. Treat it as ordered categorical. For clearer interpretation, consider renaming it in a future data-preparation revision to `frequency_4_or_5_plus_drinks_code` (do not rename it in a CSV without updating the downstream code). NHANES displays the question threshold according to the survey's sex-specific wording. Source: [P_ALQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_ALQ.htm).
+
+#### `weekday_sleep_hours` — `SLD012` and `weekend_sleep_hours` — `SLD013`
+
+| Value | NHANES meaning | Treatment |
+|---:|---|---|
+| 2 | Less than 3 hours | Bottom-coded numeric interval |
+| 3–13.5 | Reported number of hours (released in half-hour increments) | Numeric measure |
+| 14 | 14 hours or more | Top-coded numeric interval |
+| `NaN` | Missing | Missing |
+
+These fields are numeric sleep-duration measures with censored end categories. In particular, 2 does **not** mean exactly two hours, and 14 does **not** mean exactly fourteen hours. Treating them as ordinary exact-valued continuous measurements introduces approximation at both tails. Source: [P_SLQ codebook](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/P_SLQ.htm).
+
+### 5.10 Data-type decision: more than ten unique values does not mean numeric
+
+The number of unique values is a description of observed cardinality. It does not establish the statistical measurement level. Use the meaning of the field and the NHANES codebook.
+
+| Variable / group | Correct analytical type | Why |
+|---|---|---|
+| `participant_id` | Identifier (integer/string storage) | Sequence number; arbitrary label, not a measurement. Keep for joins/audits but exclude from model features. |
+| `survey_period` | Categorical label | In a single-period file it is constant and should be dropped from predictors. If periods are pooled, retain as a categorical period indicator. |
+| `homa_ir` | Continuous numeric outcome | Primary regression target; not an input feature when predicting itself. |
+| `fasting_subsample_weight` | Positive numeric survey weight | Design/estimation weight, not an ordinary clinical predictor. |
+| `survey_stratum`, `survey_psu` | Nominal survey-design identifiers | Numeric-looking codes identify sampling groups; they are neither measured nor ordered. |
+| `sex_code`, `race_ethnicity_code`, `marital_status_code` | Nominal categorical | The codes identify labels without a quantitative order. |
+| `education_level_code` | Ordinal categorical | Education levels have a natural order; code spacing is not an interval scale. |
+| `doctor_diagnosed_diabetes_code`, `ever_told_prediabetes_code`, medication-use codes | Nominal categorical | Yes/No/Borderline/Refused/Don't know response codes. |
+| Physical-activity yes/no fields | Nominal categorical | Activity presence/absence responses, not amounts. |
+| Physical-activity days fields | Discrete numeric counts | 1–7 days/week is a count; 77/99 are nonresponse codes. |
+| Physical-activity minutes and sedentary-time fields | Numeric duration | The released measures are numeric durations; 7777/9999 are special response codes. |
+| `smoked_100_cigarettes_lifetime_code`, `ever_consumed_alcohol_code` | Nominal categorical | Binary history responses with field-specific nonresponse codes. |
+| `current_cigarette_smoking_code` | Ordered categorical | Every day, some days, not at all; categories are ordered but not equally spaced. |
+| `alcohol_use_frequency_code`, `days_with_4_or_5_drinks_past_year` | Ordered categorical | Their 0–10 codes are frequency labels. They are categorical even with more than ten observed unique values after special codes are included. |
+| `average_alcoholic_drinks_per_day` | Discrete numeric count with top-code | 1–13 are counts; 15 means 15 or more; 777/999 are nonresponse values. |
+| `age_years` | Discrete numeric measure | Age in whole years, with 80 representing 80 years or older. |
+| `family_income_to_poverty_ratio` | Numeric ratio | Continuous ratio scale, with 5 representing 5 or more. |
+| Fasting duration hours/minutes | Numeric duration | Actual elapsed time components; combine consistently if a single duration feature is needed. |
+| `weekday_sleep_hours`, `weekend_sleep_hours` | Numeric duration with bottom/top coding | Most values are numeric hours, but 2 and 14 represent intervals (<3 and ≥14). |
+| Body measurements, blood pressure, pulse, HbA1c, and lipid measures | Numeric continuous measurements | Their values represent physical or laboratory quantities with stated units. |
+| Derived mean blood pressure/pulse fields | Numeric derived measurements | Means of available repeated readings; each participant's mean may use a different number of readings. |
+
+**Conclusion:** Do **not** label every variable with more than ten unique values as numeric. Your own output gives at least two counterexamples: `survey_stratum` can have 24 unique values and is still a nominal design ID; `alcohol_use_frequency_code` can have more than ten values and is still a coded ordinal response. Conversely, a field with fewer than ten unique values can be numeric: a days-per-week variable with values 1–7 is a discrete count.
+
+A more defensible rule is:
+
+- **Identifier:** numeric or string representation, but not a model feature.
+- **Nominal category:** labels with no natural order.
+- **Ordinal category:** ordered labels, not assumed to have equal spacing.
+- **Discrete numeric:** counts or integer measurements with a meaningful arithmetic interpretation.
+- **Continuous numeric:** quantities measured on a scale.
+- **Design field:** survey weight, stratum, or PSU; retain for correct survey analysis, not as ordinary predictor by default.
+- **Outcome:** the variable being predicted; never include it in the predictor matrix.
+
+### 5.11 Practical recoding rules before modelling
+
+1. Preserve a raw copy of every NHANES column.
+2. Apply field-specific nonresponse recoding only. For the fields documented above, examples include 7/9, 77/99, 777/999, and 7777/9999. Do not globally replace these values across all columns.
+3. Do not one-hot encode survey strata/PSUs as ordinary clinical features. Retain them for survey-design methods.
+4. Keep `participant_id` outside the predictor matrix and retain it only for record tracking.
+5. Drop `survey_period` from a single-period training matrix because it has no variation. Keep it as a categorical label only in a pooled-period design.
+6. Keep `homa_ir` in the target vector (`y`) only.
+7. Decide explicitly how top-/bottom-coded values are handled: age 80+, poverty ratio 5+, sleep <3 / ≥14 hours, and ALQ130 15+ are not exact measurements at those boundary codes.
+8. For yes/no follow-up questions, distinguish a true “No” from a skipped question. A missing activity-days value after an answer of “No” is not ordinary item nonresponse.
+9. Apply imputation, encoding, scaling, feature selection, and other fitted transformations on the training partition only; apply the fitted transformations to the test partition.
+10. Recalculate unique-value counts after special-code recoding, but do not let the count determine the measurement level.
+
+The definitions and response mappings above use the public-use 2017–March 2020 NHANES documentation for the pre-COVID variables represented in the supplied output. For post-COVID data, consult the corresponding August 2021–August 2023 codebook before carrying a mapping over. The notebook does not harmonize all questionnaire items across periods.
+
 ## 6. Interpreting the supplied training missingness
 
 The percentages below should not be treated as a pure measure of respondent refusal or data-collection failure. NHANES variables have different target ages and questionnaire routing.
