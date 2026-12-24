@@ -193,6 +193,22 @@ The ranges in the NHANES public codebooks are observed data ranges, not diagnost
 | `ldl_cholesterol_friedewald_mg_dl` | `LBDLDL` | Calculated LDL cholesterol using the Friedewald equation: total cholesterol − HDL cholesterol − triglycerides/5. NHANES releases it as an integer mg/dL value and it is missing when triglycerides are outside the equation's applicable range (the documentation specifies triglycerides below 400 mg/dL). Pre-COVID public-file range: 7–357. | mg/dL | 0.78% |
 | `total_cholesterol_mg_dl` | `LBXTC` | Serum total cholesterol; continuous laboratory measurement. Pre-COVID public-file range: 71–446. | mg/dL | 0.06% |
 
+### 5.8 Post-COVID physical-activity variables: `PAQ_L`
+
+The August 2021–August 2023 file uses a different, leisure-time physical-activity instrument. These fields are present in the post-COVID full-feature CSV, but they are **not** part of the supplied 63-variable pre-COVID missingness list. The post-COVID `PAQ_L` file is targeted to participants aged 18 years and older.
+
+| Exported variable | NHANES source | Definition and levels / values | Unit | Train missing |
+|---|---|---|---|---:|
+| `moderate_leisure_activity_frequency` | `PAD790Q` | Number of moderate-intensity leisure-time activity sessions: `0–180`; `7777` = Refused; `9999` = Don't know. Interpret together with `moderate_leisure_activity_frequency_unit`. | Count per selected time unit | Not supplied |
+| `moderate_leisure_activity_frequency_unit` | `PAD790U` | Frequency unit: `D` = Day; `M` = Month; `W` = Week; `Y` = Year. Blank is missing. | Categorical unit code | Not supplied |
+| `moderate_leisure_activity_minutes` | `PAD800` | Duration of moderate leisure-time activity per occasion: numeric public-file values `1–720`; `7777` = Refused; `9999` = Don't know. | Minutes per occasion | Not supplied |
+| `vigorous_leisure_activity_frequency` | `PAD810Q` | Number of vigorous-intensity leisure-time activity sessions: `0–200`; `7777` = Refused; `9999` = Don't know. Interpret together with `vigorous_leisure_activity_frequency_unit`. | Count per selected time unit | Not supplied |
+| `vigorous_leisure_activity_frequency_unit` | `PAD810U` | Frequency unit: `D` = Day; `M` = Month; `W` = Week; `Y` = Year. Blank is missing. | Categorical unit code | Not supplied |
+| `vigorous_leisure_activity_minutes` | `PAD820` | Duration of vigorous leisure-time activity per occasion: numeric public-file values `1–900`; `7777` = Refused; `9999` = Don't know. | Minutes per occasion | Not supplied |
+| `sedentary_activity_minutes_per_day` | `PAD680` | Usual daily sitting time, excluding sleep: numeric public-file values `0–1380`; `7777` = Refused; `9999` = Don't know. | Minutes/day | Not supplied |
+
+The frequency quantity and frequency unit are a pair. For example, a value of 3 with unit `W` means three sessions per week; a value of 3 with unit `M` means three sessions per month. Do not model the quantity alone as if it were already “times per week.” The time-per-occasion fields are reported as minutes in the released variables. NHANES advises checking unusually large reported durations; values at or above 24 hours are excluded by the questionnaire's hard edits.
+
 ## 6. Interpreting the supplied training missingness
 
 The percentages below should not be treated as a pure measure of respondent refusal or data-collection failure. NHANES variables have different target ages and questionnaire routing.
