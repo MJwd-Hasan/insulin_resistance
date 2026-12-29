@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - ".github/workflows/export-best-model.yml"
+      - "eda_models.ipynb"
   workflow_dispatch:
 
 permissions:
@@ -176,6 +177,7 @@ jobs:
                   (
                       "model",
                       LogisticRegression(
+                          penalty="l2",
                           C=BEST_PARAMETERS["C"],
                           fit_intercept=BEST_PARAMETERS["fit_intercept"],
                           solver="lbfgs",
@@ -194,7 +196,7 @@ jobs:
           )
 
           model.study_metadata_ = {
-              "selected_model": "Logistic Regression",
+              "selected_model": "Ridge Logistic Regression",
               "selection_metric": "Pre-COVID PSU-grouped nested-CV weighted ROC AUC",
               "selection_score": 0.797047,
               "training_period": "NHANES 2017–March 2020 (pre-COVID)",
