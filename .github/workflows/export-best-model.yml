@@ -1,0 +1,246 @@
+name: Export selected insulin-resistance model
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/export-best-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install model dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==1.26.4 pandas==2.2.3 scikit-learn==1.5.2 joblib==1.4.2
+
+      - name: Train and verify the selected pipeline
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import joblib
+          import numpy as np
+          import pandas as pd
+          import sklearn
+          from sklearn.compose import ColumnTransformer
+          from sklearn.linear_model import LogisticRegression
+          from sklearn.pipeline import Pipeline
+          from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+          DATA_PATH = Path("MERGED_DATA/pre_covid.csv")
+          OUTPUT_PATH = Path("models/best_insulin_resistance_model.joblib")
+
+          FEATURES = [
+              "age_years",
+              "sex_code",
+              "education_level_code",
+              "bmi_kg_m2",
+              "alcohol_use_frequency_code",
+              "weekday_sleep_hours",
+          ]
+          NUMERIC_FEATURES = [
+              "age_years",
+              "bmi_kg_m2",
+              "weekday_sleep_hours",
+          ]
+          CATEGORICAL_FEATURES = [
+              "sex_code",
+              "education_level_code",
+              "alcohol_use_frequency_code",
+          ]
+          TARGET = "homa_ir"
+          CLASS_TARGET = "insulin_resistant"
+          WEIGHT_COLUMN = "fasting_subsample_weight"
+          STRATUM_COLUMN = "survey_stratum"
+          PSU_COLUMN = "survey_psu"
+          CUTOFF = 2.6
+          BEST_PARAMETERS = {
+              "C": 0.0031162319375716177,
+              "fit_intercept": False,
+          }
+
+          if not DATA_PATH.exists():
+              raise FileNotFoundError(f"Training file not found: {DATA_PATH}")
+
+          data = pd.read_csv(DATA_PATH)
+          required = FEATURES + [
+              TARGET,
+              WEIGHT_COLUMN,
+              STRATUM_COLUMN,
+              PSU_COLUMN,
+              "currently_taking_insulin_code",
+          ]
+          missing = [column for column in required if column not in data.columns]
+          if missing:
+              raise KeyError(f"Missing required training columns: {missing}")
+
+          for column in [
+              TARGET,
+              WEIGHT_COLUMN,
+              "age_years",
+              "currently_taking_insulin_code",
+          ]:
+              data[column] = pd.to_numeric(data[column], errors="coerce")
+
+          data = data.loc[data["age_years"] > 20].copy()
+          data = data.loc[~data["currently_taking_insulin_code"].eq(1)].copy()
+
+          invalid_response = pd.Series(False, index=data.index)
+          invalid_response |= pd.to_numeric(
+              data["education_level_code"], errors="coerce"
+          ).isin([7, 9])
+          invalid_response |= pd.to_numeric(
+              data["alcohol_use_frequency_code"], errors="coerce"
+          ).isin([77, 99])
+          data = data.loc[~invalid_response].copy()
+
+          def code_to_category(value):
+              if pd.isna(value):
+                  return np.nan
+              numeric_value = pd.to_numeric(value, errors="coerce")
+              if pd.notna(numeric_value):
+                  return (
+                      str(int(numeric_value))
+                      if float(numeric_value).is_integer()
+                      else str(float(numeric_value))
+                  )
+              return str(value)
+
+          for feature in CATEGORICAL_FEATURES:
+              data[feature] = data[feature].map(code_to_category).astype(object)
+
+          for feature in NUMERIC_FEATURES:
+              data[feature] = pd.to_numeric(data[feature], errors="coerce")
+
+          for column in [STRATUM_COLUMN, PSU_COLUMN]:
+              data[column] = data[column].astype("string")
+
+          complete_case_columns = FEATURES + [
+              TARGET,
+              WEIGHT_COLUMN,
+              STRATUM_COLUMN,
+              PSU_COLUMN,
+          ]
+          data = data.dropna(subset=complete_case_columns).copy()
+          data = data.loc[
+              np.isfinite(data[TARGET])
+              & np.isfinite(data[WEIGHT_COLUMN])
+              & (data[WEIGHT_COLUMN] > 0)
+          ].copy()
+
+          data[CLASS_TARGET] = (data[TARGET] >= CUTOFF).astype("int8")
+          if len(data) != 3102:
+              raise RuntimeError(
+                  "The reproduced complete-case development sample does not "
+                  f"match the notebook (expected 3102 rows; found {len(data)})."
+              )
+          if data[CLASS_TARGET].nunique() != 2:
+              raise RuntimeError("The development sample must contain both classes.")
+
+          preprocessor = ColumnTransformer(
+              transformers=[
+                  ("numeric", StandardScaler(), NUMERIC_FEATURES),
+                  (
+                      "categorical",
+                      OneHotEncoder(
+                          drop="first",
+                          handle_unknown="ignore",
+                          sparse_output=False,
+                      ),
+                      CATEGORICAL_FEATURES,
+                  ),
+              ],
+              remainder="drop",
+              sparse_threshold=0.0,
+          )
+
+          model = Pipeline(
+              steps=[
+                  ("preprocessor", preprocessor),
+                  (
+                      "model",
+                      LogisticRegression(
+                          C=BEST_PARAMETERS["C"],
+                          fit_intercept=BEST_PARAMETERS["fit_intercept"],
+                          solver="lbfgs",
+                          max_iter=3000,
+                      ),
+                  ),
+              ]
+          )
+
+          weights = data[WEIGHT_COLUMN].to_numpy(dtype=float)
+          weights = weights / weights.mean()
+          model.fit(
+              data[FEATURES],
+              data[CLASS_TARGET].to_numpy(dtype=int),
+              model__sample_weight=weights,
+          )
+
+          model.study_metadata_ = {
+              "selected_model": "Logistic Regression",
+              "selection_metric": "Pre-COVID PSU-grouped nested-CV weighted ROC AUC",
+              "selection_score": 0.797047,
+              "training_period": "NHANES 2017–March 2020 (pre-COVID)",
+              "training_rows": int(len(data)),
+              "predictors": FEATURES,
+              "target": CLASS_TARGET,
+              "target_definition": "homa_ir >= 2.6",
+              "homa_ir_cutoff": CUTOFF,
+              "final_parameters": BEST_PARAMETERS,
+              "sample_weight": "fasting subsample weights normalized to mean 1",
+              "preprocessing": (
+                  "StandardScaler for numeric predictors; one-hot encoding "
+                  "with first level dropped for categorical predictors"
+              ),
+              "scikit_learn_version": sklearn.__version__,
+          }
+
+          OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+          joblib.dump(model, OUTPUT_PATH, compress=3)
+
+          loaded_model = joblib.load(OUTPUT_PATH)
+          sample = data[FEATURES].head(25)
+          original_probabilities = model.predict_proba(sample)
+          loaded_probabilities = loaded_model.predict_proba(sample)
+          np.testing.assert_allclose(
+              original_probabilities, loaded_probabilities, rtol=0, atol=1e-12
+          )
+          if not np.isfinite(loaded_probabilities).all():
+              raise RuntimeError("The exported model produced non-finite probabilities.")
+
+          print(f"Saved and verified: {OUTPUT_PATH}")
+          print(f"Training observations: {len(data)}")
+          print(f"Predictors: {FEATURES}")
+          print(f"Final parameters: {BEST_PARAMETERS}")
+          print(f"scikit-learn: {sklearn.__version__}")
+          print(f"File size: {OUTPUT_PATH.stat().st_size:,} bytes")
+          PY
+
+      - name: Commit model artifact to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/best_insulin_resistance_model.joblib
+          if git diff --cached --quiet; then
+            echo "The model artifact is already up to date."
+          else
+            git commit -m "Add trained insulin-resistance model artifact"
+            git push origin HEAD:main
+          fi
