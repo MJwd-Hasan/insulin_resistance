@@ -36,5 +36,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Check Python and JavaScript syntax
+        run: |
+          python -m compileall -q app.py scripts
+          node --check static/app.js
+
       - name: Load the committed ensemble and run a prediction
         run: python scripts/smoke_test_model.py
