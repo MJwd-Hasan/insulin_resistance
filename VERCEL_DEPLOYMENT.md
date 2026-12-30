@@ -50,7 +50,7 @@ The API also requires a non-predictor eligibility confirmation because the noteb
 
 ## Important model compatibility note
 
-The notebook output shows scikit-learn 1.8.x during model fitting, so \`scikit-learn==1.8.0\` is pinned. LightGBM and XGBoost use bounded major-version ranges because their exact training versions are not recorded in the repository's exported model metadata. If the original training environment's installed versions are available, pin LightGBM and XGBoost to those exact versions before a production release. Joblib/pickle model files are not guaranteed to load across arbitrary library versions.
+The notebook output shows scikit-learn 1.8.x during model fitting, so \`scikit-learn==1.8.0\` is pinned. The deployment dependencies are pinned to a tested Python 3.12 environment. XGBoost uses the official CPU-only `xgboost-cpu` distribution because the Vercel function runs on CPU and does not need CUDA/NCCL support. The committed CI smoke test loads the exact joblib artifact and runs an ensemble prediction with these pins. The notebook does not record every original training-library version, so preserve these tested pins unless you retrain and re-export the model. Joblib/pickle model files are not guaranteed to load across arbitrary library versions.
 
 ## Research and health-use limitations
 

@@ -46,6 +46,7 @@ jobs:
           python - <<'PY'
           import importlib.util
           import pathlib
+          import site
           import subprocess
           import sys
           for name in ["numpy", "pandas", "scipy", "sklearn", "lightgbm", "xgboost", "nvidia"]:
@@ -54,6 +55,9 @@ jobs:
                   path = pathlib.Path(spec.origin).parent
                   result = subprocess.run(["du", "-sh", str(path)], capture_output=True, text=True)
                   print(f"{name}: {result.stdout.strip()}")
+          for path in site.getsitepackages():
+              result = subprocess.run(["du", "-sh", path], capture_output=True, text=True)
+              print(f"All site-packages: {result.stdout.strip()}")
           print("Python:", sys.version)
           PY
 
