@@ -166,8 +166,8 @@
     if (!Number.isFinite(sleepSelected)) throw new Error("Please select a weekday-sleep category.");
     if ($("#sleepRangeField").hidden === false) {
       const sleep = Number($("#sleepHours").value);
-      if (!Number.isFinite(sleep) || sleep < 3 || sleep > 13.5 || Math.round(sleep * 2) !== sleep * 2) {
-        throw new Error("For the middle sleep category, enter a value from 3 to 13.5 in half-hour increments.");
+      if (!Number.isFinite(sleep) || sleep < 3 || sleep > 13.5) {
+        throw new Error("For the middle sleep category, enter a value from 3 to 13.5 hours.");
       }
     }
     if (!$("#insulinConfirm").checked) throw new Error("Please confirm the study eligibility condition. The model excluded current insulin users.");
