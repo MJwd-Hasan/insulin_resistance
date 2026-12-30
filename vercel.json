@@ -3,6 +3,7 @@
   "functions": {
     "app.py": {
       "maxDuration": 60,
+      "includeFiles": "{static/**,IMAGES/**,models/*.joblib,models/soft_voting.py,models/__init__.py}",
       "excludeFiles": "{.git/**,.github/**,.local-cli/**,ANALYSIS/**,MERGED_DATA/**,PRE_COVID_2017_2020/**,POST_COVID_2021_2023/**,Results/**,**/*.ipynb,**/*.xpt,**/*.csv,**/*.md,LICENSE,Details.txt,models/__pycache__/**}"
     }
   }
