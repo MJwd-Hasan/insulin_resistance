@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+import math
+
+from app import PredictionRequest, health_check, load_model_bundle, predict
+
+
+def main() -> None:
+    bundle = load_model_bundle()
+    ensemble = bundle["ensemble"]
+
+    assert len(bundle["base_models"]) == 5
+    assert len(ensemble.estimators) == 5
+    assert list(bundle["features"]) == [
+        "age_years",
+        "sex_code",
+        "education_level_code",
+        "bmi_kg_m2",
+        "alcohol_use_frequency_code",
+        "weekday_sleep_hours",
+    ]
+
+    health = health_check()
+    assert health["status"] == "ok"
+    assert health["model_ready"] is True
+    assert health["smoke_test_passed"] is True
+
+    payload = PredictionRequest(
+        age_years=40,
+        sex_code=1,
+        education_level_code=4,
+        bmi_kg_m2=25.4,
+        alcohol_use_frequency_code=0,
+        weekday_sleep_hours=7.0,
+        not_currently_taking_insulin=True,
+    )
+    result = predict(payload)
+
+    assert result["status"] == "ok"
+    assert result["prediction"] in (0, 1)
+    probability = float(result["positive_class_probability"])
+    assert math.isfinite(probability)
+    assert 0.0 <= probability <= 1.0
+    assert math.isclose(
+        float(result["probability_percent"]),
+        probability * 100,
+        abs_tol=0.11,
+    )
+
+    print("Model artifact loaded successfully.")
+    print("Five fitted base classifiers are present.")
+    print("Soft-voting predict_proba() returned a finite two-class probability.")
+    print(
+        f"Smoke prediction: class={result['prediction']}, "
+        f"positive probability={probability:.6f}"
+    )
+
+
+if __name__ == "__main__":
+    main()

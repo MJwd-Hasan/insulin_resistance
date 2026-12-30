@@ -11,9 +11,10 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import joblib
+import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -41,10 +42,10 @@ logger = logging.getLogger("insulin-test")
 app = FastAPI(
     title="Insulin Test",
     description=(
-        "Educational research interface for an NHANES-trained insulin-resistance "
-        "classification model. It is not a medical diagnostic service."
+        "NHANES-based research interface for an insulin-resistance classifier. "
+        "It is not a medical diagnostic service."
     ),
-    version="1.0.0",
+    version="1.1.0",
 )
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -74,16 +75,42 @@ class PredictionRequest(BaseModel):
     @field_validator("bmi_kg_m2")
     @classmethod
     def validate_bmi_precision(cls, value: float) -> float:
-        if not 0 < value < float("inf"):
+        if not np.isfinite(value) or value <= 0:
             raise ValueError("BMI must be a finite positive number.")
         return round(value, 1)
+
+
+def _smoke_test_ensemble(ensemble) -> float:
+    sample = pd.DataFrame(
+        [
+            {
+                "age_years": 40,
+                "sex_code": 1,
+                "education_level_code": 4,
+                "bmi_kg_m2": 25.4,
+                "alcohol_use_frequency_code": 0,
+                "weekday_sleep_hours": 7.0,
+            }
+        ],
+        columns=FEATURES,
+    )
+    probabilities = np.asarray(ensemble.predict_proba(sample), dtype=float)
+    if probabilities.shape != (1, 2):
+        raise RuntimeError(
+            f"Unexpected ensemble probability shape: {probabilities.shape}"
+        )
+    if not np.isfinite(probabilities).all():
+        raise RuntimeError("The ensemble returned a non-finite probability.")
+    if not np.isclose(probabilities.sum(axis=1)[0], 1.0, atol=1e-6):
+        raise RuntimeError("The ensemble class probabilities do not sum to one.")
+    return float(probabilities[0, 1])
 
 
 @lru_cache(maxsize=1)
 def load_model_bundle() -> dict:
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(
-            "The fitted ensemble artifact is missing from models/."
+            f"Fitted ensemble artifact not found at {MODEL_PATH}."
         )
 
     loaded = joblib.load(MODEL_PATH)
@@ -98,10 +125,51 @@ def load_model_bundle() -> dict:
 
     ensemble = loaded["ensemble"]
     if not isinstance(ensemble, SoftVotingEnsemble):
-        if not callable(getattr(ensemble, "predict_proba", None)):
-            raise TypeError("The saved ensemble does not expose predict_proba().")
+        raise TypeError(
+            "The loaded artifact is not the repository's SoftVotingEnsemble."
+        )
 
+    base_models = loaded.get("base_models")
+    if not isinstance(base_models, dict) or len(base_models) != 5:
+        raise ValueError(
+            "The model bundle must contain all five fitted base classifiers."
+        )
+
+    if len(ensemble.estimators) != 5:
+        raise ValueError(
+            "The soft-voting ensemble does not contain all five fitted classifiers."
+        )
+
+    if list(ensemble.features) != FEATURES:
+        raise ValueError(
+            "The ensemble's internal feature order does not match the web form."
+        )
+
+    for model_name, estimator in ensemble.estimators.items():
+        if not callable(getattr(estimator, "predict_proba", None)):
+            raise TypeError(
+                f"Base classifier {model_name!r} does not support predict_proba()."
+            )
+
+    loaded["_web_smoke_probability"] = _smoke_test_ensemble(ensemble)
     return loaded
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled request error at %s", request.url.path)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error_code": "unexpected_api_error",
+                "detail": "The API could not complete the request. Check the server logs.",
+            },
+        )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "The application could not render this page."},
+    )
 
 
 @app.get("/", include_in_schema=False)
@@ -110,17 +178,43 @@ def homepage() -> FileResponse:
 
 
 @app.get("/api/health")
-def health_check() -> dict:
-    return {
-        "status": "ok",
-        "model_artifact_present": MODEL_PATH.is_file(),
-        "model_name": "NHANES pooled equal-weight soft-voting ensemble",
-        "predictors": FEATURES,
-    }
+def health_check():
+    try:
+        bundle = load_model_bundle()
+        ensemble = bundle["ensemble"]
+        return {
+            "status": "ok",
+            "model_ready": True,
+            "model_artifact_present": MODEL_PATH.is_file(),
+            "model_loaded": True,
+            "smoke_test_passed": True,
+            "smoke_test_probability": round(
+                float(bundle["_web_smoke_probability"]), 6
+            ),
+            "base_classifier_count": len(ensemble.estimators),
+            "model_name": "NHANES pooled equal-weight soft-voting ensemble",
+            "predictors": FEATURES,
+        }
+    except Exception as exc:
+        logger.exception("Model readiness check failed")
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "error",
+                "model_ready": False,
+                "model_artifact_present": MODEL_PATH.is_file(),
+                "smoke_test_passed": False,
+                "error_code": "model_not_ready",
+                "detail": (
+                    f"The fitted ensemble could not be loaded or executed: "
+                    f"{type(exc).__name__}: {exc}"
+                ),
+            },
+        )
 
 
 @app.post("/api/predict")
-def predict(request: PredictionRequest) -> dict:
+def predict(request: PredictionRequest):
     if not request.not_currently_taking_insulin:
         raise HTTPException(
             status_code=422,
@@ -148,10 +242,16 @@ def predict(request: PredictionRequest) -> dict:
             columns=FEATURES,
         )
 
-        probability = float(ensemble.predict_proba(row)[0, 1])
+        probabilities = np.asarray(ensemble.predict_proba(row), dtype=float)
+        if probabilities.shape != (1, 2) or not np.isfinite(probabilities).all():
+            raise RuntimeError("The fitted ensemble returned invalid probabilities.")
+
+        probability = float(probabilities[0, 1])
         prediction = int(probability >= CLASSIFICATION_THRESHOLD)
 
         return {
+            "status": "ok",
+            "model_ready": True,
             "prediction": prediction,
             "positive_class_probability": probability,
             "probability_percent": round(probability * 100, 1),
@@ -170,10 +270,15 @@ def predict(request: PredictionRequest) -> dict:
         raise
     except Exception as exc:
         logger.exception("Prediction failed")
-        raise HTTPException(
+        return JSONResponse(
             status_code=503,
-            detail=(
-                "The research model could not complete this estimate. "
-                "Please review the deployment logs and model dependencies."
-            ),
-        ) from exc
+            content={
+                "status": "error",
+                "model_ready": False,
+                "error_code": "prediction_failed",
+                "detail": (
+                    f"The fitted model could not complete the estimate: "
+                    f"{type(exc).__name__}: {exc}"
+                ),
+            },
+        )

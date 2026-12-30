@@ -1,0 +1,40 @@
+name: Insulin Test model smoke test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app.py"
+      - "models/insulin_resistance_soft_voting_ensemble.joblib"
+      - "models/soft_voting.py"
+      - "requirements.txt"
+      - "scripts/smoke_test_model.py"
+      - ".github/workflows/insulin-test-model-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install deployment dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Load the committed ensemble and run a prediction
+        run: python scripts/smoke_test_model.py

@@ -29,74 +29,58 @@
   </header>
 
   <main>
-    <section class="hero section-shell" id="home">
-      <div class="hero-copy reveal">
-        <p class="eyebrow"><span class="pulse-dot"></span> NHANES-based research demonstration</p>
-        <h1>Understand the signals.<br><span>Explore the pattern.</span></h1>
-        <p class="hero-lead">A calm, research-led look at how everyday health characteristics relate to a laboratory-defined insulin-resistance outcome.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#test-now">Explore the model <span aria-hidden="true">↘</span></a>
-          <a class="text-link" href="#analysis">See the research <span aria-hidden="true">→</span></a>
-        </div>
-        <p class="hero-note">For adults aged 21 and over in the study population. Not a diagnostic test.</p>
-      </div>
-      <div class="hero-art reveal" aria-label="Decorative red blood cell illustration">
+    <section class="hero hero-centered section-shell" id="home">
+      <div class="hero-art reveal" aria-label="Insulin Test study logo">
         <div class="orbit orbit-one"></div>
         <div class="orbit orbit-two"></div>
         <div class="hero-glow"></div>
-        <img src="/IMAGES/Title%20Homepage%20Logo.png" alt="Insulin Test study illustration" class="hero-logo">
-        <div class="floating-tag tag-top"><span class="tag-dot"></span> Six predictors</div>
-        <div class="floating-tag tag-bottom"><span class="tag-dot"></span> One research model</div>
+        <img src="/IMAGES/Title%20Homepage%20Logo.png" alt="Insulin Test logo" class="hero-logo">
+        <div class="floating-tag tag-top"><span class="tag-dot"></span> NHANES research</div>
+        <div class="floating-tag tag-bottom"><span class="tag-dot"></span> Six predictors · one ensemble</div>
+      </div>
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><span class="pulse-dot"></span> A research-based exploration</p>
+        <h1>Insulin Test<br><span>Signals worth exploring.</span></h1>
+        <p class="hero-lead">Explore how six everyday health characteristics relate to a laboratory-defined insulin-resistance outcome in US NHANES data.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#test-now">Explore the model <span aria-hidden="true">↘</span></a>
+          <a class="text-link" href="#analysis">View the findings <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="hero-note">Research demonstration only · Not a medical diagnostic test</p>
       </div>
       <div class="hero-bottom reveal">
-        <div class="hero-stat">
-          <strong>5,372</strong>
-          <span>complete-case adults</span>
-        </div>
+        <div class="hero-stat"><strong>5,372</strong><span>complete-case adults</span></div>
         <div class="stat-divider"></div>
-        <div class="hero-stat">
-          <strong>6</strong>
-          <span>non-laboratory predictors</span>
-        </div>
+        <div class="hero-stat"><strong>6</strong><span>non-laboratory predictors</span></div>
         <div class="stat-divider"></div>
-        <div class="hero-stat">
-          <strong>2.6</strong>
-          <span>study HOMA-IR cut-off</span>
-        </div>
+        <div class="hero-stat"><strong>2.6</strong><span>study HOMA-IR cut-off</span></div>
       </div>
     </section>
 
     <section class="section-shell intro-section">
       <div class="section-heading reveal">
-        <p class="eyebrow">The study, in brief</p>
-        <h2>From population research<br><span>to a clear explanation.</span></h2>
+        <p class="eyebrow">About this research</p>
+        <h2>One dataset.<br><span>A focused question.</span></h2>
       </div>
-      <div class="intro-grid">
-        <article class="glass-card intro-card reveal">
-          <div class="icon-orb">✳</div>
-          <h3>What is being explored?</h3>
-          <p>Insulin resistance is studied here using the Homeostatic Model Assessment of Insulin Resistance (HOMA-IR), calculated from fasting insulin and fasting glucose measurements. The research uses a six-variable machine-learning model to classify whether a record falls above or below the study's HOMA-IR threshold.</p>
-        </article>
-        <article class="glass-card intro-card reveal">
-          <div class="icon-orb">⌁</div>
-          <h3>Where did the data come from?</h3>
-          <p>The analysis uses the US National Health and Nutrition Examination Survey (NHANES), a programme that combines interviews, examinations and laboratory measurements to study the health of people in the United States.</p>
-          <a class="text-link small-link" href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">Explore the official NHANES programme <span aria-hidden="true">↗</span></a>
-        </article>
-      </div>
+      <article class="glass-card study-overview reveal">
+        <h3>Why NHANES?</h3>
+        <p>The National Health and Nutrition Examination Survey combines interviews, physical examinations and laboratory measurements to study health in the United States. This project uses two NHANES periods: 2017–March 2020 and August 2021–August 2023.</p>
+        <p>Fasting insulin and glucose were used to calculate HOMA-IR for the research outcome. The web model does not use those laboratory measurements as predictors; it uses age, sex, education, BMI, alcohol-frequency category and weekday sleep hours.</p>
+        <a class="text-link small-link" href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">Official NHANES programme <span aria-hidden="true">↗</span></a>
+      </article>
       <div class="formula-panel glass-card reveal">
         <div>
-          <p class="eyebrow">Study outcome definition</p>
-          <h3>How HOMA-IR is calculated</h3>
-          <p class="muted">Fasting laboratory measurements are required to calculate a person's HOMA-IR. The web model below does not measure HOMA-IR or use glucose and insulin as predictors.</p>
+          <p class="eyebrow">Research outcome</p>
+          <h3>HOMA-IR calculation</h3>
+          <p class="muted">The model classifies the study outcome; it does not calculate a measured HOMA-IR result from the form.</p>
         </div>
         <div class="formula">
           <span>HOMA-IR =</span>
           <span class="fraction"><b>Fasting insulin (µU/mL) × fasting glucose (mg/dL)</b><i>405</i></span>
         </div>
-        <div class="definition-chip"><b>≥ 2.6</b><span>classified as 1 in this study</span></div>
+        <div class="definition-chip"><b>≥ 2.6</b><span>positive class in this study</span></div>
       </div>
-      <p class="method-note reveal"><strong>Population and scope:</strong> the fitted model was developed from NHANES 2017–March 2020 and August 2021–August 2023 records, restricted to adults older than 20, excluding current insulin users, and using complete cases. The US survey sample is not automatically representative of people in other countries or healthcare settings.</p>
+      <p class="method-note reveal">The study population was adults older than 20 who were not currently taking insulin and had complete predictor data. The pooled model was trained on US survey participants; its performance is not established for every country or clinical setting.</p>
     </section>
 
     <section class="analysis-section" id="analysis">
@@ -122,7 +106,7 @@
           </article>
           <article class="metric-card glass-card">
             <span class="metric-label">BMI / HOMA-IR association</span>
-            <strong>0.497</strong>
+            <strong>0.527</strong>
             <span class="metric-foot">Weighted Pearson correlation</span>
           </article>
           <article class="metric-card glass-card">
@@ -165,13 +149,46 @@
             <div id="logisticChart" class="plot" role="img" aria-label="Bar chart comparing pre-COVID out-of-fold and post-COVID blind-test logistic regression performance"></div>
             <p class="chart-caption">Ridge logistic regression was selected by pre-COVID PSU-grouped nested-CV ROC AUC. The post-COVID blind-test AUC was 0.807; accuracy at the fixed 0.50 threshold was 72.6%.</p>
           </article>
+
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Numeric predictors vs outcome</p><h3>Weighted correlation with HOMA-IR</h3></div>
+              <span class="chart-index">05</span>
+            </div>
+            <div id="numericRelationChart" class="plot" role="img" aria-label="Weighted correlations of BMI, age and weekday sleep hours with HOMA-IR"></div>
+            <p class="chart-caption">BMI: r = 0.527 (FDR-adjusted p &lt; 0.001). Age: r = 0.026; weekday sleep: r = −0.004. The latter two were not statistically significant in this EDA.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Education categories vs outcome</p><h3>Weighted mean HOMA-IR</h3></div>
+              <span class="chart-index">06</span>
+            </div>
+            <div id="educationOutcomeChart" class="plot" role="img" aria-label="Weighted mean HOMA-IR by adult education level"></div>
+            <p class="chart-caption">Education showed an overall survey-adjusted association after FDR correction (Wald F = 13.93; adjusted p &lt; 0.001). Category averages are descriptive, not causal.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Alcohol-frequency categories vs outcome</p><h3>Weighted mean HOMA-IR</h3></div>
+              <span class="chart-index">07</span>
+            </div>
+            <div id="alcoholOutcomeChart" class="plot plot-tall" role="img" aria-label="Weighted mean HOMA-IR across NHANES alcohol-frequency categories"></div>
+            <p class="chart-caption">Alcohol-frequency categories differed overall in the survey-adjusted test (Wald F = 13.08; adjusted p &lt; 0.001). This is an observational comparison, not a recommendation or causal finding.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Sex categories vs outcome</p><h3>Weighted mean HOMA-IR</h3></div>
+              <span class="chart-index">08</span>
+            </div>
+            <div id="sexOutcomeChart" class="plot" role="img" aria-label="Weighted mean HOMA-IR by NHANES sex code"></div>
+            <p class="chart-caption">The sex-group difference was not statistically significant in the EDA's survey-adjusted test (F = 2.79; FDR-adjusted p = 0.183).</p>
+          </article>
         </div>
 
         <div class="interpretation-grid">
           <article class="glass-card interpretation-card reveal">
             <p class="eyebrow">What stands out</p>
             <h3>BMI carried the strongest signal.</h3>
-            <p>In the EDA, BMI had a weighted Pearson correlation of approximately 0.497 with HOMA-IR. In the ridge-logistic coefficient table, a one-standard-deviation increase in BMI corresponded to an odds ratio of about 2.16 for the study-defined positive class. This is an association in the fitted model, not evidence that BMI causes insulin resistance.</p>
+            <p>In the EDA, BMI had a weighted Pearson correlation of approximately 0.527 with HOMA-IR. In the ridge-logistic coefficient table, a one-standard-deviation increase in BMI corresponded to an odds ratio of about 2.16 for the study-defined positive class. This is an association in the fitted model, not evidence that BMI causes insulin resistance.</p>
           </article>
           <article class="glass-card interpretation-card reveal">
             <p class="eyebrow">A careful reading of performance</p>
@@ -331,7 +348,6 @@
           <div class="form-actions reveal">
             <button class="button button-primary submit-button" id="submitButton" type="submit">Generate research estimate <span aria-hidden="true">↗</span></button>
             <button class="button button-quiet" id="resetButton" type="reset">Clear form</button>
-            <p class="privacy-note">Inputs are sent to the model for this request only. This app does not save personal responses to a database.</p>
             <p class="form-error" id="formError" role="alert" hidden></p>
           </div>
         </form>

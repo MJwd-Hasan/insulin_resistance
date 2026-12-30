@@ -11,6 +11,41 @@
   const toast = $("#toast");
   let toastTimer;
 
+  async function readApiResponse(response) {
+    const rawBody = await response.text();
+    if (!rawBody || !rawBody.trim()) {
+      throw new Error(
+        "The API returned an empty response (HTTP " + response.status + "). " +
+        "The serverless function may have failed before FastAPI started. " +
+        "Check the deployment runtime logs and /api/health."
+      );
+    }
+    let data;
+    try {
+      data = JSON.parse(rawBody);
+    } catch (error) {
+      const readableBody = rawBody
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 220);
+      throw new Error(
+        "The API returned a non-JSON response (HTTP " + response.status + "). " +
+        (readableBody || "No readable error details were returned.") +
+        " Check Vercel function logs."
+      );
+    }
+    if (!response.ok) {
+      throw new Error(
+        (data && (data.detail || data.message)) ||
+        ("The API request failed with HTTP " + response.status + ".")
+      );
+    }
+    return data;
+  }
+
   function showToast(message) {
     toast.textContent = message;
     toast.classList.add("show");
@@ -29,7 +64,7 @@
         if (entry.isIntersecting) {
           const siblings = entry.target.parentElement ? Array.from(entry.target.parentElement.children).filter(node => node.classList.contains("reveal")) : [];
           const index = siblings.indexOf(entry.target);
-          entry.target.style.transitionDelay = (Math.max(index, 0) * 75) + "ms";
+          entry.target.style.transitionDelay = (Math.min(Math.max(index, 0), 4) * 95) + "ms";
           entry.target.classList.add("is-visible");
           observer.unobserve(entry.target);
         }
@@ -42,7 +77,7 @@
     const layer = $("#ambient");
     if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const images = [1, 2, 3, 4, 5].map(number => "/IMAGES/background_rbc_" + number + ".png");
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < 21; index += 1) {
       const particle = document.createElement("span");
       particle.className = "rbc-particle";
       const size = 34 + Math.random() * 70;
@@ -50,7 +85,8 @@
       particle.style.setProperty("--start-x", (Math.random() * 98 - 8) + "vw");
       particle.style.setProperty("--start-y", (8 + Math.random() * 84) + "vh");
       particle.style.setProperty("--duration", (42 + Math.random() * 32) + "s");
-      particle.style.setProperty("--delay", (-Math.random() * 65) + "s");
+      particle.style.setProperty("--delay", (-Math.random() * 90) + "s");
+      particle.style.setProperty("--sway", (Math.random() * 2 - 1).toFixed(2));
       particle.style.backgroundImage = "url('" + images[index % images.length] + "')";
       layer.appendChild(particle);
     }
@@ -233,9 +269,9 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.detail || "The model could not complete the estimate.");
+      const result = await readApiResponse(response);
+      if (!result || result.status !== "ok" || !Number.isFinite(Number(result.probability_percent))) {
+        throw new Error("The prediction response did not contain a valid model estimate. Check /api/health and the function logs.");
       }
       renderResult(result);
     } catch (error) {
@@ -354,13 +390,87 @@
       legend: { orientation: "h", y: 1.15, x: 0, font: { color: "#bdd6c3", size: 10 } },
       showlegend: true
     }, config);
+
+
+    Plotly.newPlot("numericRelationChart", [{
+      type: "bar",
+      orientation: "h",
+      y: ["BMI", "Age", "Weekday sleep"],
+      x: [0.526985, 0.025675, -0.003946],
+      marker: { color: ["#78d89b", "#5aa980", "#477e69"], line: { color: "#b8edaa", width: .7 } },
+      text: ["r = 0.527", "r = 0.026", "r = −0.004"],
+      textposition: "outside",
+      cliponaxis: false,
+      hovertemplate: "%{y}<br>Weighted Pearson r: %{x:.3f}<extra></extra>"
+    }], {
+      ...plotBaseLayout(295),
+      margin: { l: 112, r: 66, t: 18, b: 42 },
+      xaxis: { title: "Weighted Pearson correlation", range: [-.10, .72], gridcolor: "rgba(164,210,172,.1)", zeroline: true, zerolinecolor: "rgba(210,240,210,.3)" },
+      yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
+    }, config);
+
+    Plotly.newPlot("educationOutcomeChart", [{
+      type: "bar",
+      orientation: "h",
+      y: ["Less than 9th grade", "9th–11th grade", "High-school / GED", "Some college / AA", "College graduate+"],
+      x: [4.051163, 3.840985, 3.744347, 3.581605, 2.852256],
+      marker: { color: greenScale.slice(0, 5), line: { color: "#b8edaa", width: .6 } },
+      text: ["4.05", "3.84", "3.74", "3.58", "2.85"],
+      textposition: "outside",
+      cliponaxis: false,
+      customdata: [289, 409, 852, 1186, 934],
+      hovertemplate: "%{y}<br>Weighted mean HOMA-IR: %{x:.2f}<br>Unweighted n: %{customdata}<extra></extra>"
+    }], {
+      ...plotBaseLayout(325),
+      margin: { l: 145, r: 50, t: 18, b: 42 },
+      xaxis: { title: "Weighted mean HOMA-IR", range: [0, 4.8], gridcolor: "rgba(164,210,172,.1)", zeroline: false },
+      yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
+    }, config);
+
+    Plotly.newPlot("alcoholOutcomeChart", [{
+      type: "bar",
+      orientation: "h",
+      y: [
+        "Every day", "Nearly every day", "3–4 times/week", "2 times/week",
+        "Once/week", "Once/month", "2–3 times/month", "3–6 times/year",
+        "1–2 times/year", "7–11 times/year"
+      ],
+      x: [2.198823, 2.375155, 2.774494, 2.926871, 3.580158, 3.494674, 3.251021, 3.565799, 3.804649, 4.579119],
+      marker: { color: ["#4e9c72", "#58a77b", "#62b47f", "#6cc286", "#78d89b", "#78d89b", "#78d89b", "#78d89b", "#78d89b", "#78d89b"], line: { color: "#b8edaa", width: .5 } },
+      customdata: [123, 134, 221, 243, 239, 229, 431, 313, 344, 185],
+      hovertemplate: "%{y}<br>Weighted mean HOMA-IR: %{x:.2f}<br>Unweighted n: %{customdata}<extra></extra>"
+    }], {
+      ...plotBaseLayout(390),
+      margin: { l: 150, r: 26, t: 16, b: 42 },
+      xaxis: { title: "Weighted mean HOMA-IR", range: [0, 5.3], gridcolor: "rgba(164,210,172,.1)", zeroline: false },
+      yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
+    }, config);
+
+    Plotly.newPlot("sexOutcomeChart", [{
+      type: "bar",
+      x: ["Female", "Male"],
+      y: [3.286491, 3.554851],
+      marker: { color: ["#72d49a", "#3b9a70"], line: { color: "#b8edaa", width: .8 } },
+      text: ["3.29", "3.55"],
+      textposition: "outside",
+      hovertemplate: "%{x}<br>Weighted mean HOMA-IR: %{y:.2f}<extra></extra>"
+    }], {
+      ...plotBaseLayout(295),
+      yaxis: { title: "Weighted mean HOMA-IR", range: [0, 4.3], gridcolor: "rgba(164,210,172,.1)", zeroline: false },
+      xaxis: { gridcolor: "rgba(0,0,0,0)" },
+      annotations: [{ x: .5, y: 1.04, xref: "paper", yref: "paper", text: "FDR-adjusted p = 0.183 · not significant", showarrow: false, font: { color: "#a9c1ae", size: 10 } }]
+    }, config);
   }
 
   async function checkHealth() {
     try {
       const response = await fetch("/api/health");
-      const data = await response.json();
-      if (!response.ok || !data.model_artifact_present) showToast("Model artifact not found. Check the deployment bundle.");
+      const data = await readApiResponse(response);
+      if (!data.model_ready || !data.smoke_test_passed) {
+        showToast("The ensemble is not ready. Check /api/health for the model error.");
+        return;
+      }
+      console.info("Insulin Test model smoke test passed:", data.base_classifier_count, "base classifiers.");
     } catch (error) {
       showToast("The model API is not reachable right now.");
     }
