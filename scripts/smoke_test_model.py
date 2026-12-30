@@ -7,10 +7,20 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from app import PredictionRequest, health_check, load_model_bundle, predict
+from app import (
+    OPENMP_RUNTIME_SOURCE,
+    PredictionRequest,
+    health_check,
+    load_model_bundle,
+    predict,
+)
 
 
 def main() -> None:
+    if sys.platform.startswith("linux"):
+        assert (REPOSITORY_ROOT / "vendor" / "libgomp.so.1").is_file()
+        assert OPENMP_RUNTIME_SOURCE == "bundled"
+
     bundle = load_model_bundle()
     ensemble = bundle["ensemble"]
 
@@ -29,6 +39,7 @@ def main() -> None:
     assert health["status"] == "ok"
     assert health["model_ready"] is True
     assert health["smoke_test_passed"] is True
+    assert health["openmp_runtime_loaded"] is True
 
     base_payload = dict(
         age_years=40,
@@ -65,9 +76,10 @@ def main() -> None:
 
     print("Model artifact loaded successfully.")
     print("Five fitted base classifiers are present.")
+    print(f"GNU OpenMP runtime: {OPENMP_RUNTIME_SOURCE}")
     print("Fitted categorical codes:", bundle["_web_trained_categories"])
     print("The NHANES 'Never in the last year' code 0 was mapped to its fitted encoder category.")
-    print("Soft-voting predict_proba() succeeded for alcohol code 0 and a nonzero category.")
+    print("Soft-voting predictions succeeded for alcohol code 0 and a nonzero category.")
     print(
         f"Never category: class={never_result['prediction']}, "
         f"positive probability={never_result['positive_class_probability']:.6f}"

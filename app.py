@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import ctypes
 import logging
 import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -9,6 +11,32 @@ from typing import Literal
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+BASE_DIR = Path(__file__).resolve().parent
+VENDORED_OPENMP_LIBRARY = BASE_DIR / "vendor" / "libgomp.so.1"
+
+
+def _preload_openmp_runtime() -> str:
+    if not sys.platform.startswith("linux"):
+        return "not-required"
+
+    library = (
+        str(VENDORED_OPENMP_LIBRARY)
+        if VENDORED_OPENMP_LIBRARY.is_file()
+        else "libgomp.so.1"
+    )
+    try:
+        ctypes.CDLL(library, mode=getattr(ctypes, "RTLD_GLOBAL", 0))
+    except OSError as exc:
+        raise RuntimeError(
+            "The GNU OpenMP runtime could not be loaded. The Vercel build must run "
+            "scripts/prepare_openmp_runtime.py and include vendor/libgomp.so.1."
+        ) from exc
+
+    return "bundled" if VENDORED_OPENMP_LIBRARY.is_file() else "system"
+
+
+OPENMP_RUNTIME_SOURCE = _preload_openmp_runtime()
 
 import joblib
 import numpy as np
@@ -20,7 +48,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from models.soft_voting import SoftVotingEnsemble
 
-BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "insulin_resistance_soft_voting_ensemble.joblib"
 STATIC_DIR = BASE_DIR / "static"
 IMAGES_DIR = BASE_DIR / "IMAGES"
@@ -251,6 +278,8 @@ def health_check():
             "model_artifact_present": MODEL_PATH.is_file(),
             "model_loaded": True,
             "smoke_test_passed": True,
+            "openmp_runtime_loaded": True,
+            "openmp_runtime_source": OPENMP_RUNTIME_SOURCE,
             "smoke_test_probability": round(
                 float(bundle["_web_smoke_probability"]), 6
             ),

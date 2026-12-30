@@ -9,6 +9,9 @@ on:
       - "models/insulin_resistance_soft_voting_ensemble.joblib"
       - "models/soft_voting.py"
       - "requirements.txt"
+      - "pyproject.toml"
+      - "vercel.json"
+      - "scripts/prepare_openmp_runtime.py"
       - "scripts/smoke_test_model.py"
       - ".github/workflows/insulin-test-model-smoke.yml"
   workflow_dispatch:
@@ -36,30 +39,38 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Prepare the OpenMP runtime exactly as the Vercel build does
+        run: python scripts/prepare_openmp_runtime.py
+
       - name: Check Python and JavaScript syntax
         run: |
           python -m compileall -q app.py scripts
           node --check static/app.js
 
-      - name: Report installed model dependency sizes
+      - name: Verify the vendored OpenMP library
         run: |
+          test -s vendor/libgomp.so.1
+          readelf -d vendor/libgomp.so.1 | grep -F 'Library soname: [libgomp.so.1]'
           python - <<'PY'
-          import importlib.util
-          import pathlib
-          import site
-          import subprocess
-          import sys
-          for name in ["numpy", "pandas", "scipy", "sklearn", "lightgbm", "xgboost", "nvidia"]:
-              spec = importlib.util.find_spec(name)
-              if spec and spec.origin:
-                  path = pathlib.Path(spec.origin).parent
-                  result = subprocess.run(["du", "-sh", str(path)], capture_output=True, text=True)
-                  print(f"{name}: {result.stdout.strip()}")
-          for path in site.getsitepackages():
-              result = subprocess.run(["du", "-sh", path], capture_output=True, text=True)
-              print(f"All site-packages: {result.stdout.strip()}")
-          print("Python:", sys.version)
+          from pathlib import Path
+          import re
+          roots = [
+              Path(__import__("sys").prefix) / "lib" / "python3.12" / "site-packages"
+          ]
+          pattern = re.compile(rb"libgomp-[A-Za-z0-9_.+-]+\\.so\\.1\\.0\\.0")
+          leftovers = []
+          for root in roots:
+              for path in root.rglob("*.so*"):
+                  try:
+                      data = path.read_bytes()
+                  except OSError:
+                      continue
+                  if data.startswith(b"\\x7fELF") and pattern.search(data):
+                      leftovers.append(str(path))
+          if leftovers:
+              raise SystemExit(f"Unnormalized OpenMP references: {leftovers[:10]}")
+          print("Bundled OpenMP runtime and ELF dependency names are ready.")
           PY
 
-      - name: Load the committed ensemble and run a prediction
+      - name: Load the committed ensemble and run predictions
         run: python scripts/smoke_test_model.py
