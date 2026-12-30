@@ -53,6 +53,27 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
   }
 
+
+  function setupLogoFocus() {
+    const art = $(".hero-centered .hero-art");
+    if (!art) return;
+    let releaseTimer = null;
+    const focus = () => {
+      window.clearTimeout(releaseTimer);
+      art.classList.add("is-focused");
+    };
+    const release = () => {
+      window.clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(() => {
+        art.classList.remove("is-focused");
+      }, 2800);
+    };
+    art.addEventListener("pointerenter", focus);
+    art.addEventListener("pointerleave", release);
+    art.addEventListener("focusin", focus);
+    art.addEventListener("focusout", release);
+  }
+
   function setupReveals() {
     const elements = $$(".reveal");
     if (!("IntersectionObserver" in window)) {
@@ -491,6 +512,7 @@
   }
 
   setupReveals();
+  setupLogoFocus();
   setupAmbient();
   setupNav();
   setupChoiceButtons();

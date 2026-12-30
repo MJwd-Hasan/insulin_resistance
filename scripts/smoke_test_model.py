@@ -30,35 +30,51 @@ def main() -> None:
     assert health["model_ready"] is True
     assert health["smoke_test_passed"] is True
 
-    payload = PredictionRequest(
+    base_payload = dict(
         age_years=40,
         sex_code=1,
         education_level_code=4,
         bmi_kg_m2=25.4,
-        alcohol_use_frequency_code=6,
         weekday_sleep_hours=7.0,
         not_currently_taking_insulin=True,
     )
-    result = predict(payload)
-
-    assert result["status"] == "ok"
-    assert result["prediction"] in (0, 1)
-    probability = float(result["positive_class_probability"])
-    assert math.isfinite(probability)
-    assert 0.0 <= probability <= 1.0
-    assert math.isclose(
-        float(result["probability_percent"]),
-        probability * 100,
-        abs_tol=0.11,
+    never_payload = PredictionRequest(
+        **base_payload,
+        alcohol_use_frequency_code=0,
     )
+    frequent_payload = PredictionRequest(
+        **base_payload,
+        alcohol_use_frequency_code=6,
+    )
+    never_result = predict(never_payload)
+    frequent_result = predict(frequent_payload)
+
+    for result in [never_result, frequent_result]:
+        assert result["status"] == "ok"
+        assert result["prediction"] in (0, 1)
+        probability = float(result["positive_class_probability"])
+        assert math.isfinite(probability)
+        assert 0.0 <= probability <= 1.0
+        assert math.isclose(
+            float(result["probability_percent"]),
+            probability * 100,
+            abs_tol=0.11,
+        )
+
+    assert "0" in bundle["_web_display_categories"]["alcohol_use_frequency_code"]
 
     print("Model artifact loaded successfully.")
     print("Five fitted base classifiers are present.")
     print("Fitted categorical codes:", bundle["_web_trained_categories"])
-    print("Soft-voting predict_proba() returned a finite two-class probability.")
+    print("The NHANES 'Never in the last year' code 0 was mapped to its fitted encoder category.")
+    print("Soft-voting predict_proba() succeeded for alcohol code 0 and a nonzero category.")
     print(
-        f"Smoke prediction: class={result['prediction']}, "
-        f"positive probability={probability:.6f}"
+        f"Never category: class={never_result['prediction']}, "
+        f"positive probability={never_result['positive_class_probability']:.6f}"
+    )
+    print(
+        f"Code 6 category: class={frequent_result['prediction']}, "
+        f"positive probability={frequent_result['positive_class_probability']:.6f}"
     )
 
 

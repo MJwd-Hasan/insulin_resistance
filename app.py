@@ -35,6 +35,8 @@ FEATURES = [
 ]
 HOMA_IR_CUTOFF = 2.6
 CLASSIFICATION_THRESHOLD = 0.5
+NHANES_ALCOHOL_NEVER_CODE = 0
+ALCOHOL_NEVER_ENCODER_SENTINEL = 5.397605346934028e-79
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("insulin-test")
@@ -124,6 +126,47 @@ def _read_trained_categories(bundle: dict) -> dict[str, list[str]]:
     }
 
 
+def _display_trained_categories(categories: dict[str, list[str]]) -> dict[str, list[str]]:
+    display_categories = {
+        feature: list(values) for feature, values in categories.items()
+    }
+    alcohol_categories = display_categories.get("alcohol_use_frequency_code", [])
+    sentinel = str(float(ALCOHOL_NEVER_ENCODER_SENTINEL))
+    if sentinel in alcohol_categories:
+        alcohol_categories[alcohol_categories.index(sentinel)] = "0"
+    display_categories["alcohol_use_frequency_code"] = alcohol_categories
+    return display_categories
+
+
+def _alcohol_code_for_model(requested_code: int, trained_categories: list[str]):
+    category_values = set(trained_categories)
+    requested_label = str(requested_code)
+
+    if requested_code == NHANES_ALCOHOL_NEVER_CODE:
+        if "0" in category_values:
+            return 0
+        sentinel = str(float(ALCOHOL_NEVER_ENCODER_SENTINEL))
+        if sentinel in category_values:
+            return ALCOHOL_NEVER_ENCODER_SENTINEL
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "The fitted model does not contain the NHANES 'Never in the last year' "
+                "category, so this selection cannot be estimated."
+            ),
+        )
+
+    if requested_label not in category_values:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"The selected alcohol-frequency category ({requested_code}) was not "
+                "represented in the fitted model's training data."
+            ),
+        )
+    return requested_code
+
+
 @lru_cache(maxsize=1)
 def load_model_bundle() -> dict:
     if not MODEL_PATH.is_file():
@@ -170,6 +213,7 @@ def load_model_bundle() -> dict:
             )
 
     loaded["_web_trained_categories"] = _read_trained_categories(loaded)
+    loaded["_web_display_categories"] = _display_trained_categories(loaded["_web_trained_categories"])
     loaded["_web_smoke_probability"] = _smoke_test_ensemble(ensemble)
     return loaded
 
@@ -211,7 +255,7 @@ def health_check():
                 float(bundle["_web_smoke_probability"]), 6
             ),
             "base_classifier_count": len(ensemble.estimators),
-            "trained_categories": bundle["_web_trained_categories"],
+            "trained_categories": bundle["_web_display_categories"],
             "model_name": "NHANES pooled equal-weight soft-voting ensemble",
             "predictors": FEATURES,
         }
@@ -250,7 +294,6 @@ def predict(request: PredictionRequest):
         requested_categories = {
             "sex_code": str(request.sex_code),
             "education_level_code": str(request.education_level_code),
-            "alcohol_use_frequency_code": str(request.alcohol_use_frequency_code),
         }
         for feature, category in requested_categories.items():
             available = bundle["_web_trained_categories"].get(feature, [])
@@ -264,6 +307,11 @@ def predict(request: PredictionRequest):
                     ),
                 )
 
+        alcohol_model_code = _alcohol_code_for_model(
+            request.alcohol_use_frequency_code,
+            bundle["_web_trained_categories"].get("alcohol_use_frequency_code", []),
+        )
+
         row = pd.DataFrame(
             [
                 {
@@ -271,7 +319,7 @@ def predict(request: PredictionRequest):
                     "sex_code": request.sex_code,
                     "education_level_code": request.education_level_code,
                     "bmi_kg_m2": request.bmi_kg_m2,
-                    "alcohol_use_frequency_code": request.alcohol_use_frequency_code,
+                    "alcohol_use_frequency_code": alcohol_model_code,
                     "weekday_sleep_hours": request.weekday_sleep_hours,
                 }
             ],
