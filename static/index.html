@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07140f">
+  <meta name="description" content="Insulin Test — an NHANES-based research demonstration for exploring insulin-resistance classification.">
+  <title>Insulin Test | Research, made clearer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true" id="ambient"></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Insulin Test home">
+      <span class="brand-mark">i<span>T</span></span>
+      <span>Insulin <strong>Test</strong></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#home">Home</a>
+      <a class="nav-link" href="#analysis">Analysis</a>
+      <a class="nav-link nav-cta" href="#test-now">Test Now <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section-shell" id="home">
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><span class="pulse-dot"></span> NHANES-based research demonstration</p>
+        <h1>Understand the signals.<br><span>Explore the pattern.</span></h1>
+        <p class="hero-lead">A calm, research-led look at how everyday health characteristics relate to a laboratory-defined insulin-resistance outcome.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#test-now">Explore the model <span aria-hidden="true">↘</span></a>
+          <a class="text-link" href="#analysis">See the research <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="hero-note">For adults aged 21 and over in the study population. Not a diagnostic test.</p>
+      </div>
+      <div class="hero-art reveal" aria-label="Decorative red blood cell illustration">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="hero-glow"></div>
+        <img src="/IMAGES/Title%20Homepage%20Logo.png" alt="Insulin Test study illustration" class="hero-logo">
+        <div class="floating-tag tag-top"><span class="tag-dot"></span> Six predictors</div>
+        <div class="floating-tag tag-bottom"><span class="tag-dot"></span> One research model</div>
+      </div>
+      <div class="hero-bottom reveal">
+        <div class="hero-stat">
+          <strong>5,372</strong>
+          <span>complete-case adults</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="hero-stat">
+          <strong>6</strong>
+          <span>non-laboratory predictors</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="hero-stat">
+          <strong>2.6</strong>
+          <span>study HOMA-IR cut-off</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-shell intro-section">
+      <div class="section-heading reveal">
+        <p class="eyebrow">The study, in brief</p>
+        <h2>From population research<br><span>to a clear explanation.</span></h2>
+      </div>
+      <div class="intro-grid">
+        <article class="glass-card intro-card reveal">
+          <div class="icon-orb">✳</div>
+          <h3>What is being explored?</h3>
+          <p>Insulin resistance is studied here using the Homeostatic Model Assessment of Insulin Resistance (HOMA-IR), calculated from fasting insulin and fasting glucose measurements. The research uses a six-variable machine-learning model to classify whether a record falls above or below the study's HOMA-IR threshold.</p>
+        </article>
+        <article class="glass-card intro-card reveal">
+          <div class="icon-orb">⌁</div>
+          <h3>Where did the data come from?</h3>
+          <p>The analysis uses the US National Health and Nutrition Examination Survey (NHANES), a programme that combines interviews, examinations and laboratory measurements to study the health of people in the United States.</p>
+          <a class="text-link small-link" href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">Explore the official NHANES programme <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+      <div class="formula-panel glass-card reveal">
+        <div>
+          <p class="eyebrow">Study outcome definition</p>
+          <h3>How HOMA-IR is calculated</h3>
+          <p class="muted">Fasting laboratory measurements are required to calculate a person's HOMA-IR. The web model below does not measure HOMA-IR or use glucose and insulin as predictors.</p>
+        </div>
+        <div class="formula">
+          <span>HOMA-IR =</span>
+          <span class="fraction"><b>Fasting insulin (µU/mL) × fasting glucose (mg/dL)</b><i>405</i></span>
+        </div>
+        <div class="definition-chip"><b>≥ 2.6</b><span>classified as 1 in this study</span></div>
+      </div>
+      <p class="method-note reveal"><strong>Population and scope:</strong> the fitted model was developed from NHANES 2017–March 2020 and August 2021–August 2023 records, restricted to adults older than 20, excluding current insulin users, and using complete cases. The US survey sample is not automatically representative of people in other countries or healthcare settings.</p>
+    </section>
+
+    <section class="analysis-section" id="analysis">
+      <div class="section-shell">
+        <div class="section-heading section-heading-wide reveal">
+          <div>
+            <p class="eyebrow">Analysis / evidence from the notebooks</p>
+            <h2>What the data<br><span>suggests.</span></h2>
+          </div>
+          <p class="section-intro">The charts below summarise descriptive and model-evaluation results recorded in the repository. They describe group-level research findings, not an individual's clinical status.</p>
+        </div>
+
+        <div class="metric-grid reveal">
+          <article class="metric-card glass-card">
+            <span class="metric-label">Pre-COVID weighted prevalence</span>
+            <strong>45.6<small>%</small></strong>
+            <span class="metric-foot">3,102 eligible complete cases</span>
+          </article>
+          <article class="metric-card glass-card">
+            <span class="metric-label">Post-COVID weighted prevalence</span>
+            <strong>43.6<small>%</small></strong>
+            <span class="metric-foot">2,270 eligible complete cases</span>
+          </article>
+          <article class="metric-card glass-card">
+            <span class="metric-label">BMI / HOMA-IR association</span>
+            <strong>0.497</strong>
+            <span class="metric-foot">Weighted Pearson correlation</span>
+          </article>
+          <article class="metric-card glass-card">
+            <span class="metric-label">Pooled ensemble OOF ROC AUC</span>
+            <strong>0.808</strong>
+            <span class="metric-foot">PSU-grouped nested cross-validation</span>
+          </article>
+        </div>
+
+        <div class="chart-grid">
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">NHANES periods</p><h3>Weighted study prevalence</h3></div>
+              <span class="chart-index">01</span>
+            </div>
+            <div id="prevalenceChart" class="plot" role="img" aria-label="Bar chart comparing pre-COVID and post-COVID weighted study prevalence"></div>
+            <p class="chart-caption">Weighted share meeting the study's HOMA-IR ≥ 2.6 definition in each eligible period. This is not a causal before-and-after estimate.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Predictor contribution</p><h3>Ridge-logistic model signals</h3></div>
+              <span class="chart-index">02</span>
+            </div>
+            <div id="shapChart" class="plot" role="img" aria-label="Bar chart of mean absolute SHAP importance values"></div>
+            <p class="chart-caption">Mean absolute SHAP values from the selected ridge-logistic workflow. Categorical effects are aggregated across their encoded levels; these are model explanations, not causal effects.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">HOMA-IR guide</p><h3>Study's descriptive bands</h3></div>
+              <span class="chart-index">03</span>
+            </div>
+            <div id="homaScaleChart" class="plot plot-short" role="img" aria-label="A conceptual HOMA-IR range scale showing descriptive bands and the 2.6 study threshold"></div>
+            <p class="chart-caption">The coloured bands reproduce the notebook's descriptive labels. They are not universally accepted clinical severity categories. The vertical marker indicates the study classification threshold.</p>
+          </article>
+          <article class="glass-card chart-card reveal">
+            <div class="chart-heading">
+              <div><p class="eyebrow">Model comparison</p><h3>Ridge-logistic evaluation</h3></div>
+              <span class="chart-index">04</span>
+            </div>
+            <div id="logisticChart" class="plot" role="img" aria-label="Bar chart comparing pre-COVID out-of-fold and post-COVID blind-test logistic regression performance"></div>
+            <p class="chart-caption">Ridge logistic regression was selected by pre-COVID PSU-grouped nested-CV ROC AUC. The post-COVID blind-test AUC was 0.807; accuracy at the fixed 0.50 threshold was 72.6%.</p>
+          </article>
+        </div>
+
+        <div class="interpretation-grid">
+          <article class="glass-card interpretation-card reveal">
+            <p class="eyebrow">What stands out</p>
+            <h3>BMI carried the strongest signal.</h3>
+            <p>In the EDA, BMI had a weighted Pearson correlation of approximately 0.497 with HOMA-IR. In the ridge-logistic coefficient table, a one-standard-deviation increase in BMI corresponded to an odds ratio of about 2.16 for the study-defined positive class. This is an association in the fitted model, not evidence that BMI causes insulin resistance.</p>
+          </article>
+          <article class="glass-card interpretation-card reveal">
+            <p class="eyebrow">A careful reading of performance</p>
+            <h3>Useful separation, with missed positives.</h3>
+            <p>The ridge-logistic model's post-COVID blind-test sensitivity was 58.7%, while specificity was 83.4%. At the notebook's 0.50 threshold, that means the model missed a meaningful share of positive cases. A negative model result must not be used to rule out a health condition.</p>
+          </article>
+        </div>
+
+        <div class="research-note glass-card reveal">
+          <div class="research-note-icon">i</div>
+          <div>
+            <h3>How to interpret the analysis</h3>
+            <p>EDA tests found group differences for education and alcohol-frequency categories after false-discovery-rate adjustment, while sex was not significant in that particular categorical test. The ensemble's pooled out-of-fold ROC AUC was 0.808, with 73.6% accuracy at a 0.50 threshold. Its cross-validation combines both survey periods and is not an independent external validation. The live form uses this pooled ensemble—not the separate ridge-logistic model reported above.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="test-section" id="test-now">
+      <div class="section-shell">
+        <div class="section-heading section-heading-wide reveal">
+          <div>
+            <p class="eyebrow">Test now / research model demo</p>
+            <h2>Explore a model<br><span>estimate.</span></h2>
+          </div>
+          <p class="section-intro">Enter the six predictors used by the pooled ensemble. The BMI calculator converts common measurement units before sending the value to the model.</p>
+        </div>
+
+        <div class="eligibility-banner reveal">
+          <span class="eligibility-icon">!</span>
+          <div><strong>Study population only</strong><p>This interface is intended only for adults aged 21 or older who are not currently taking insulin. The underlying research used US NHANES data; it has not been clinically validated for individual decisions or for every population.</p></div>
+        </div>
+
+        <form id="predictionForm" class="test-form" novalidate>
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">01</span><div><h3>Age</h3><p>Enter age in completed years.</p></div></div>
+            <label class="field-label" for="ageYears">Age (years)</label>
+            <input class="text-input" id="ageYears" name="age_years" type="number" min="21" max="120" step="1" placeholder="e.g. 35" required>
+            <p class="field-hint">The NHANES age field is top-coded at 80. Entered ages above 80 are mapped to 80 for model compatibility.</p>
+          </div>
+
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">02</span><div><h3>Sex code</h3><p>Choose the category used by the NHANES variable dictionary.</p></div></div>
+            <div class="choice-grid choice-grid-two" id="sexChoices">
+              <button class="choice-card" type="button" data-group="sex" data-value="1" aria-pressed="false">
+                <img src="/IMAGES/sex_code_1.png" alt="Illustration for sex code 1">
+                <span class="choice-title">Male</span><span class="choice-sub">Code 1</span>
+              </button>
+              <button class="choice-card" type="button" data-group="sex" data-value="2" aria-pressed="false">
+                <img src="/IMAGES/sex_code_2.png" alt="Illustration for sex code 2">
+                <span class="choice-title">Female</span><span class="choice-sub">Code 2</span>
+              </button>
+            </div>
+            <p class="field-hint">This reproduces the original NHANES sex-code field used by the research model.</p>
+          </div>
+
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">03</span><div><h3>Education level</h3><p>Select the adult education category that best matches the response.</p></div></div>
+            <div class="choice-grid choice-grid-five" id="educationChoices">
+              <button class="choice-card" type="button" data-group="education" data-value="1" aria-pressed="false">
+                <img src="/IMAGES/edcuation_level_code_1.png" alt="Education level illustration, code 1">
+                <span class="choice-title">Less than 9th grade</span><span class="choice-sub">Code 1</span>
+              </button>
+              <button class="choice-card" type="button" data-group="education" data-value="2" aria-pressed="false">
+                <img src="/IMAGES/edcuation_level_code_2.png" alt="Education level illustration, code 2">
+                <span class="choice-title">9th–11th grade</span><span class="choice-sub">Code 2</span>
+              </button>
+              <button class="choice-card" type="button" data-group="education" data-value="3" aria-pressed="false">
+                <img src="/IMAGES/edcuation_level_code_3.png" alt="Education level illustration, code 3">
+                <span class="choice-title">High-school graduate / GED</span><span class="choice-sub">Code 3</span>
+              </button>
+              <button class="choice-card" type="button" data-group="education" data-value="4" aria-pressed="false">
+                <img src="/IMAGES/edcuation_level_code_4.png" alt="Education level illustration, code 4">
+                <span class="choice-title">Some college / Associate degree</span><span class="choice-sub">Code 4</span>
+              </button>
+              <button class="choice-card" type="button" data-group="education" data-value="5" aria-pressed="false">
+                <img src="/IMAGES/edcuation_level_code_5.png" alt="Education level illustration, code 5">
+                <span class="choice-title">College graduate or above</span><span class="choice-sub">Code 5</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">04</span><div><h3>BMI calculator</h3><p>Calculate BMI from weight and height. The resulting kg/m² value is the model input.</p></div></div>
+            <div class="bmi-calculator">
+              <div class="bmi-input-panel">
+                <div class="unit-heading"><span>Weight</span><select id="weightUnit" class="unit-select" aria-label="Weight unit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></div>
+                <label class="sr-only" for="weightValue">Weight</label>
+                <input class="text-input" id="weightValue" type="number" min="1" max="700" step="0.1" placeholder="Weight" inputmode="decimal">
+              </div>
+              <div class="bmi-input-panel">
+                <div class="unit-heading"><span>Height</span><select id="heightUnit" class="unit-select" aria-label="Height unit"><option value="cm">Centimetres (cm)</option><option value="m">Metres (m)</option><option value="ft">Feet and inches</option></select></div>
+                <div class="height-fields" id="heightCmFields"><label class="sr-only" for="heightCm">Height in centimetres</label><input class="text-input" id="heightCm" type="number" min="50" max="250" step="0.1" placeholder="Height (cm)" inputmode="decimal"></div>
+                <div class="height-fields" id="heightMFields" hidden><label class="sr-only" for="heightM">Height in metres</label><input class="text-input" id="heightM" type="number" min="0.5" max="2.5" step="0.001" placeholder="Height (m)" inputmode="decimal"></div>
+                <div class="height-fields ft-fields" id="heightFtFields" hidden>
+                  <label><span class="sr-only">Feet</span><input class="text-input" id="heightFt" type="number" min="1" max="8" step="1" placeholder="Feet"></label>
+                  <label><span class="sr-only">Inches</span><input class="text-input" id="heightIn" type="number" min="0" max="11.9" step="0.1" placeholder="Inches"></label>
+                </div>
+              </div>
+              <div class="bmi-result">
+                <span class="bmi-result-label">Calculated BMI</span>
+                <strong id="bmiValue">—</strong>
+                <span id="bmiStatus">Enter weight and height to calculate</span>
+              </div>
+            </div>
+            <p class="field-hint">The research data's documented BMI range was 11.9–92.3 kg/m². Values outside this range are not accepted by this demo.</p>
+          </div>
+
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">05</span><div><h3>Alcohol consumption frequency</h3><p>Choose the NHANES ALQ121 response for the past 12 months.</p></div></div>
+            <img class="section-illustration" src="/IMAGES/alcohol_use_frequency_code.png" alt="Alcohol frequency section illustration">
+            <label class="field-label" for="alcoholCode">Frequency category</label>
+            <select class="text-input select-input" id="alcoholCode" required>
+              <option value="">Select a frequency</option>
+              <option value="0">Never in the last year — Code 0</option>
+              <option value="1">Every day — Code 1</option>
+              <option value="2">Nearly every day — Code 2</option>
+              <option value="3">3–4 times per week — Code 3</option>
+              <option value="4">2 times per week — Code 4</option>
+              <option value="5">Once a week — Code 5</option>
+              <option value="6">2–3 times per month — Code 6</option>
+              <option value="7">Once a month — Code 7</option>
+              <option value="8">7–11 times in the last year — Code 8</option>
+              <option value="9">3–6 times in the last year — Code 9</option>
+              <option value="10">1–2 times in the last year — Code 10</option>
+            </select>
+            <p class="field-hint">Choose the survey response category that applies. The choices are shown only to reproduce the study variable, not as a recommendation about alcohol use.</p>
+          </div>
+
+          <div class="form-step glass-card reveal">
+            <div class="step-heading"><span class="step-number">06</span><div><h3>Weekday sleep hours</h3><p>Choose the matching range, then enter an exact value for the middle range.</p></div></div>
+            <div class="choice-grid choice-grid-three" id="sleepChoices">
+              <button class="choice-card" type="button" data-group="sleep" data-value="2" aria-pressed="false">
+                <img src="/IMAGES/weekday_sleep_hours_2.png" alt="Sleep category below 3 hours">
+                <span class="choice-title">Less than 3 hours</span><span class="choice-sub">NHANES code 2</span>
+              </button>
+              <button class="choice-card" type="button" data-group="sleep" data-value="range" aria-pressed="false">
+                <img src="/IMAGES/weekday_sleep_hours_3-13.5.png" alt="Sleep category from 3 to 13.5 hours">
+                <span class="choice-title">3–13.5 hours</span><span class="choice-sub">Enter reported hours</span>
+              </button>
+              <button class="choice-card" type="button" data-group="sleep" data-value="14" aria-pressed="false">
+                <img src="/IMAGES/weekday_sleep_hours_14.png" alt="Sleep category 14 hours or more">
+                <span class="choice-title">14 hours or more</span><span class="choice-sub">NHANES code 14</span>
+              </button>
+            </div>
+            <div class="sleep-range-field" id="sleepRangeField" hidden>
+              <label class="field-label" for="sleepHours">Usual weekday sleep (hours)</label>
+              <input class="text-input" id="sleepHours" type="number" min="3" max="13.5" step="0.5" placeholder="e.g. 7.5">
+              <p class="field-hint">Enter a value from 3 to 13.5 hours in half-hour increments.</p>
+            </div>
+          </div>
+
+          <div class="eligibility-check glass-card reveal">
+            <label class="check-line"><input id="insulinConfirm" type="checkbox" required><span class="custom-check"></span><span><strong>Eligibility confirmation</strong><small>I confirm this estimate is for an adult aged 21 or older who is not currently taking insulin. This is a research-model eligibility check, not one of the six predictors.</small></span></label>
+          </div>
+
+          <div class="form-actions reveal">
+            <button class="button button-primary submit-button" id="submitButton" type="submit">Generate research estimate <span aria-hidden="true">↗</span></button>
+            <button class="button button-quiet" id="resetButton" type="reset">Clear form</button>
+            <p class="privacy-note">Inputs are sent to the model for this request only. This app does not save personal responses to a database.</p>
+            <p class="form-error" id="formError" role="alert" hidden></p>
+          </div>
+        </form>
+
+        <section class="result-card glass-card" id="resultCard" aria-live="polite" hidden>
+          <div class="result-topline"><span class="eyebrow">Model output</span><span class="result-status" id="resultStatus">Estimate ready</span></div>
+          <div class="result-content">
+            <img id="resultImage" src="/IMAGES/insulin_resistance_0.png" alt="Research model result illustration">
+            <div class="result-copy">
+              <p class="eyebrow">Study-defined positive-class probability</p>
+              <div class="result-probability"><strong id="resultPercent">—</strong><span>%</span></div>
+              <h3 id="resultHeadline">Research estimate</h3>
+              <p id="resultDescription"></p>
+              <div class="probability-track"><span id="probabilityFill"></span></div>
+              <p class="result-footnote">The probability is the model's output for the positive class. It is not a calibrated personal health risk, a laboratory result, or a diagnosis.</p>
+            </div>
+          </div>
+          <div class="result-guidance" id="resultGuidance"></div>
+          <button class="button button-quiet" id="newEstimateButton" type="button">Start another estimate</button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="brand-mark">i<span>T</span></span><span>Insulin <strong>Test</strong></span></div>
+    <p>Research demonstration · NHANES-based · Not for diagnosis or treatment decisions.</p>
+    <a href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">NHANES <span aria-hidden="true">↗</span></a>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{.git/**,.github/**,.local-cli/**,ANALYSIS/**,MERGED_DATA/**,PRE_COVID_2017_2020/**,POST_COVID_2021_2023/**,Results/**,**/*.ipynb,**/*.xpt,**/*.csv,**/*.md,LICENSE,Details.txt,models/__pycache__/**}"
+    }
+  }
+}
