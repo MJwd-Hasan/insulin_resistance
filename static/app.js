@@ -470,6 +470,20 @@
         showToast("The ensemble is not ready. Check /api/health for the model error.");
         return;
       }
+      const alcoholCategories = data.trained_categories?.alcohol_use_frequency_code;
+      if (Array.isArray(alcoholCategories)) {
+        const supported = new Set(alcoholCategories.map(String));
+        Array.from($("#alcoholCode").options).forEach(option => {
+          if (option.value === "") return;
+          option.disabled = !supported.has(option.value);
+          if (!supported.has(option.value) && !option.textContent.includes("not in model")) {
+            option.textContent += " — not in model";
+          }
+          if (supported.has(option.value)) {
+            option.textContent = option.textContent.replace(" — not in model", "");
+          }
+        });
+      }
       console.info("Insulin Test model smoke test passed:", data.base_classifier_count, "base classifiers.");
     } catch (error) {
       showToast("The model API is not reachable right now.");

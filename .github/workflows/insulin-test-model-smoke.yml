@@ -41,5 +41,21 @@ jobs:
           python -m compileall -q app.py scripts
           node --check static/app.js
 
+      - name: Report installed model dependency sizes
+        run: |
+          python - <<'PY'
+          import importlib.util
+          import pathlib
+          import subprocess
+          import sys
+          for name in ["numpy", "pandas", "scipy", "sklearn", "lightgbm", "xgboost", "nvidia"]:
+              spec = importlib.util.find_spec(name)
+              if spec and spec.origin:
+                  path = pathlib.Path(spec.origin).parent
+                  result = subprocess.run(["du", "-sh", str(path)], capture_output=True, text=True)
+                  print(f"{name}: {result.stdout.strip()}")
+          print("Python:", sys.version)
+          PY
+
       - name: Load the committed ensemble and run a prediction
         run: python scripts/smoke_test_model.py

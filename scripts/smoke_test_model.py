@@ -35,7 +35,7 @@ def main() -> None:
         sex_code=1,
         education_level_code=4,
         bmi_kg_m2=25.4,
-        alcohol_use_frequency_code=0,
+        alcohol_use_frequency_code=6,
         weekday_sleep_hours=7.0,
         not_currently_taking_insulin=True,
     )
@@ -54,6 +54,7 @@ def main() -> None:
 
     print("Model artifact loaded successfully.")
     print("Five fitted base classifiers are present.")
+    print("Fitted categorical codes:", bundle["_web_trained_categories"])
     print("Soft-voting predict_proba() returned a finite two-class probability.")
     print(
         f"Smoke prediction: class={result['prediction']}, "

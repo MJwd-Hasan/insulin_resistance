@@ -88,7 +88,7 @@ def _smoke_test_ensemble(ensemble) -> float:
                 "sex_code": 1,
                 "education_level_code": 4,
                 "bmi_kg_m2": 25.4,
-                "alcohol_use_frequency_code": 0,
+                "alcohol_use_frequency_code": 6,
                 "weekday_sleep_hours": 7.0,
             }
         ],
@@ -104,6 +104,24 @@ def _smoke_test_ensemble(ensemble) -> float:
     if not np.isclose(probabilities.sum(axis=1)[0], 1.0, atol=1e-6):
         raise RuntimeError("The ensemble class probabilities do not sum to one.")
     return float(probabilities[0, 1])
+
+
+def _read_trained_categories(bundle: dict) -> dict[str, list[str]]:
+    base_models = bundle["base_models"]
+    first_pipeline = next(iter(base_models.values()))
+    preprocessor = first_pipeline.named_steps["preprocessor"]
+    categorical_pipeline = preprocessor.named_transformers_["categorical"]
+    encoder = categorical_pipeline.named_steps["onehot"]
+    categorical_features = bundle.get(
+        "categorical_features",
+        ["sex_code", "education_level_code", "alcohol_use_frequency_code"],
+    )
+    if len(categorical_features) != len(encoder.categories_):
+        raise RuntimeError("The fitted categorical encoders do not match the declared fields.")
+    return {
+        feature: [str(value) for value in categories]
+        for feature, categories in zip(categorical_features, encoder.categories_)
+    }
 
 
 @lru_cache(maxsize=1)
@@ -151,6 +169,7 @@ def load_model_bundle() -> dict:
                 f"Base classifier {model_name!r} does not support predict_proba()."
             )
 
+    loaded["_web_trained_categories"] = _read_trained_categories(loaded)
     loaded["_web_smoke_probability"] = _smoke_test_ensemble(ensemble)
     return loaded
 
@@ -192,6 +211,7 @@ def health_check():
                 float(bundle["_web_smoke_probability"]), 6
             ),
             "base_classifier_count": len(ensemble.estimators),
+            "trained_categories": bundle["_web_trained_categories"],
             "model_name": "NHANES pooled equal-weight soft-voting ensemble",
             "predictors": FEATURES,
         }
@@ -227,6 +247,22 @@ def predict(request: PredictionRequest):
     try:
         bundle = load_model_bundle()
         ensemble = bundle["ensemble"]
+        requested_categories = {
+            "sex_code": str(request.sex_code),
+            "education_level_code": str(request.education_level_code),
+            "alcohol_use_frequency_code": str(request.alcohol_use_frequency_code),
+        }
+        for feature, category in requested_categories.items():
+            available = bundle["_web_trained_categories"].get(feature, [])
+            if category not in available:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"The selected {feature.replace('_', ' ')} category ({category}) "
+                        "was not represented in the fitted model's training data. "
+                        f"Available model categories: {', '.join(available)}."
+                    ),
+                )
 
         row = pd.DataFrame(
             [
