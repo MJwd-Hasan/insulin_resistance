@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import shutil
 import site
 import sys
 import sysconfig
@@ -15,6 +14,12 @@ ELF_MAGIC = b"\x7fELF"
 STANDARD_SONAME = b"libgomp.so.1"
 HASHED_SONAME_PATTERN = re.compile(
     rb"libgomp-[A-Za-z0-9_.+-]+\.so\.1\.0\.0"
+)
+PREFERRED_WHEEL_DIRECTORIES = (
+    "scikit_learn.libs",
+    "sklearn.libs",
+    "xgboost_cpu.libs",
+    "xgboost.libs",
 )
 
 
@@ -37,14 +42,20 @@ def site_package_roots() -> list[Path]:
 def runtime_candidates(roots: list[Path]) -> list[Path]:
     found: list[Path] = []
     for root in roots:
-        for folder in ("xgboost.libs", "scikit_learn.libs", "sklearn.libs"):
-            for path in (root / folder).glob("libgomp-*.so.1.0.0"):
-                if path.is_file():
-                    found.append(path)
+        for folder in PREFERRED_WHEEL_DIRECTORIES:
+            found.extend(
+                path
+                for path in (root / folder).glob("libgomp-*.so.1.0.0")
+                if path.is_file()
+            )
+
+    priority = {
+        folder: index for index, folder in enumerate(PREFERRED_WHEEL_DIRECTORIES)
+    }
     return sorted(
         set(found),
         key=lambda path: (
-            0 if "xgboost.libs" in str(path) else 1,
+            priority.get(path.parent.name, len(priority)),
             str(path),
         ),
     )
@@ -85,15 +96,11 @@ def main() -> None:
 
     roots = site_package_roots()
     candidates = runtime_candidates(roots)
-    hashed_names: set[bytes] = set()
-
-    for candidate in candidates:
-        hashed_names.add(candidate.name.encode("utf-8"))
-        hashed_names.update(HASHED_SONAME_PATTERN.findall(candidate.read_bytes()))
-
     if candidates:
         source = candidates[0]
+        hashed_names = {source.name.encode("utf-8")}
         source_data = source.read_bytes()
+        hashed_names.update(HASHED_SONAME_PATTERN.findall(source_data))
         for old_name in hashed_names:
             source_data, _ = rewrite_library_name(source_data, old_name)
         if HASHED_SONAME_PATTERN.search(source_data):
@@ -108,6 +115,7 @@ def main() -> None:
             raise RuntimeError(
                 "No GNU OpenMP runtime was found in the installed wheels or build image."
             )
+        hashed_names = set()
         selected_bytes = source.read_bytes()
         source_description = str(source)
 
@@ -154,15 +162,15 @@ def main() -> None:
                     remaining.append(str(path))
         if remaining:
             raise RuntimeError(
-                "Some installed native libraries still refer to renamed OpenMP "
-                f"libraries: {remaining[:10]}"
+                "Some installed native libraries still refer to the selected "
+                f"wheel's hashed OpenMP runtime: {remaining[:10]}"
             )
 
     digest = hashlib.sha256(VENDOR_LIBRARY.read_bytes()).hexdigest()
     print(f"OpenMP runtime source: {source_description}")
     print(f"Vendored runtime: {VENDOR_LIBRARY}")
     print(f"SHA-256: {digest}")
-    print(f"Normalized package OpenMP references in {patched_files} ELF file(s).")
+    print(f"Normalized selected runtime references in {patched_files} ELF file(s).")
     print(f"Vendored library size: {VENDOR_LIBRARY.stat().st_size:,} bytes.")
 
 

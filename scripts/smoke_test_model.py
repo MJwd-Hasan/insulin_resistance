@@ -7,6 +7,8 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
+import sklearn
+
 from app import (
     OPENMP_RUNTIME_SOURCE,
     PredictionRequest,
@@ -17,6 +19,8 @@ from app import (
 
 
 def main() -> None:
+    assert sklearn.__version__ == "1.9.1"
+
     if sys.platform.startswith("linux"):
         assert (REPOSITORY_ROOT / "vendor" / "libgomp.so.1").is_file()
         assert OPENMP_RUNTIME_SOURCE == "bundled"
@@ -75,6 +79,7 @@ def main() -> None:
     assert "0" in bundle["_web_display_categories"]["alcohol_use_frequency_code"]
 
     print("Model artifact loaded successfully.")
+    print(f"scikit-learn version: {sklearn.__version__}")
     print("Five fitted base classifiers are present.")
     print(f"GNU OpenMP runtime: {OPENMP_RUNTIME_SOURCE}")
     print("Fitted categorical codes:", bundle["_web_trained_categories"])

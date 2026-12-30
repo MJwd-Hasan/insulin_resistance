@@ -37,11 +37,11 @@ The project includes `vercel.json` to set a 60-second function duration and excl
 
 ### Linux OpenMP runtime preparation
 
-LightGBM expects a shared library named `libgomp.so.1`. Some Python wheels bundle that GNU OpenMP runtime under a hashed filename, which does not satisfy LightGBM's standard library lookup on a minimal function runtime.
+LightGBM expects a shared library named `libgomp.so.1`. Some Python wheels bundle GNU OpenMP under a hashed filename, while a minimal function runtime may not provide the standard system filename.
 
-The Vercel build hook in `pyproject.toml` automatically runs `scripts/prepare_openmp_runtime.py` after dependency installation. It creates `vendor/libgomp.so.1`, normalizes the installed wheel references to that shared runtime, and the application preloads it before importing NumPy, scikit-learn, LightGBM, or XGBoost. `vercel.json` explicitly includes the generated `vendor/` directory in the function bundle. This is automatic; do not add a manual Vercel environment variable or install command.
+The Vercel build hook in `pyproject.toml` automatically runs `scripts/prepare_openmp_runtime.py` after dependency installation. It creates `vendor/libgomp.so.1` from the scikit-learn wheel's GNU OpenMP runtime, normalizes that runtime's SONAME, and the application preloads it before importing numerical or machine-learning packages. The original XGBoost wheel's separate bundled runtime is left intact. `vercel.json` explicitly includes the generated `vendor/` directory in the function bundle.
 
-The GitHub Actions workflow runs the same preparation script, checks the ELF SONAME, loads the exact committed model, and completes two real ensemble predictions before a change is considered healthy.
+The GitHub Actions workflow runs the same preparation script, verifies that LightGBM requires the standard SONAME and that the vendored library loads, then loads the exact committed model and completes predictions.
 
 ## Model and input contract
 
@@ -56,9 +56,11 @@ The form submits exactly these six model predictors, in the fitted model's order
 
 The API also requires a non-predictor eligibility confirmation because the notebook excluded current insulin users. Age must be at least 21 because the training filter was `age_years > 20`; ages above 80 are top-coded to 80 to match NHANES `RIDAGEYR`. BMI is restricted to the range documented in the modelling data (11.9–92.3 kg/m²). Sleep values preserve the NHANES special codes: 2 for less than 3 hours, 3–13.5 for reported hours, and 14 for 14 hours or more.
 
-## Important model compatibility note
+## Dependency compatibility
 
-The notebook output shows scikit-learn 1.8.x during model fitting, so `scikit-learn==1.8.0` is pinned. The deployment dependencies are pinned to a tested Python 3.12 environment. XGBoost uses the official CPU-only `xgboost-cpu` distribution because the Vercel function runs on CPU and does not need CUDA/NCCL support. The committed CI smoke test loads the exact joblib artifact and runs predictions with these pins. Joblib/pickle model files are not guaranteed to load across arbitrary library versions.
+The joblib artifact emits a scikit-learn serialization-version warning when loaded under versions other than the version used to create it. The deployment dependencies now pin `scikit-learn==1.9.1`, matching the version recorded in the saved estimators' serialization metadata. Python 3.12 and the deployment dependency pins are checked by GitHub Actions. Keep the same package versions when loading the saved artifact.
+
+XGBoost documents that pickle/joblib-style memory snapshots do not have the same cross-version compatibility guarantees as its stable JSON/UBJSON model format. The smoke test therefore loads the committed artifact and runs the XGBoost component as part of the five-model ensemble in the target dependency environment.
 
 ## Research and health-use limitations
 
