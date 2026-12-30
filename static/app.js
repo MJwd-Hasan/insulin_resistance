@@ -255,6 +255,7 @@
     $("#sleepRangeField").hidden = true;
     $("#bmiValue").textContent = "—";
     $("#bmiStatus").textContent = "Enter weight and height to calculate";
+    $("#heightUnit").dispatchEvent(new Event("change"));
     resultCard.hidden = true;
     $("#probabilityFill").style.width = "0";
     clearError();
