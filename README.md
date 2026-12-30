@@ -4,6 +4,19 @@ A reproducible NHANES-based research project exploring insulin resistance throug
 
 The repository contains the source NHANES component files, data-preparation workflow, merged analysis datasets, exploratory and predictive notebooks, trained model artifacts, and model-evaluation outputs.
 
+
+## Insulin Test web application
+
+The repository also includes a responsive FastAPI research-demo website with a dark bioscience theme, interactive BMI calculator, Plotly analysis charts, and a form that calls the saved pooled soft-voting model.
+
+- Local app: `uvicorn app:app --reload`
+- Deployment instructions: [`VERCEL_DEPLOYMENT.md`](VERCEL_DEPLOYMENT.md)
+- Vercel entrypoint: `app.py`
+- Health check: `/api/health`
+- Prediction API: `POST /api/predict`
+
+The site is an educational research demonstration, not a clinical diagnostic service. Its positive-class probability is not a calibrated personal health risk.
+
 ## Study periods
 
 | Period | NHANES cycle |
