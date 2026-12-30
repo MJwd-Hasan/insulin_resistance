@@ -51,21 +51,23 @@ jobs:
         run: |
           test -s vendor/libgomp.so.1
           readelf -d vendor/libgomp.so.1 | grep -F 'Library soname: [libgomp.so.1]'
+          LIGHTGBM_LIBRARY="$(python -c 'import pathlib, lightgbm; print(pathlib.Path(lightgbm.__file__).parent / "lib" / "lib_lightgbm.so")')"
+          readelf -d "$LIGHTGBM_LIBRARY" | grep -F 'Shared library: [libgomp.so.1]'
           python - <<'PY'
           from pathlib import Path
           import re
-          roots = [
-              Path(__import__("sys").prefix) / "lib" / "python3.12" / "site-packages"
-          ]
-          pattern = re.compile(rb"libgomp-[A-Za-z0-9_.+-]+\\.so\\.1\\.0\\.0")
+          import site
+          pattern = re.compile(rb"libgomp-[A-Za-z0-9_.+-]+\.so\.1\.0\.0")
           leftovers = []
-          for root in roots:
+          for root in map(Path, site.getsitepackages()):
+              if not root.is_dir():
+                  continue
               for path in root.rglob("*.so*"):
                   try:
                       data = path.read_bytes()
                   except OSError:
                       continue
-                  if data.startswith(b"\\x7fELF") and pattern.search(data):
+                  if data.startswith(b"\x7fELF") and pattern.search(data):
                       leftovers.append(str(path))
           if leftovers:
               raise SystemExit(f"Unnormalized OpenMP references: {leftovers[:10]}")
