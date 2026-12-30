@@ -1,0 +1,33 @@
+{
+  "Ridge Logistic Regression": {
+    "C": 0.013358023945411069,
+    "fit_intercept": false
+  },
+  "Polynomial Logistic Regression": {
+    "degree": 3,
+    "C": 0.061424799824477426
+  },
+  "Random Forest": {
+    "n_estimators": 100,
+    "max_depth": 12,
+    "min_samples_leaf": 4,
+    "max_features": "sqrt"
+  },
+  "LightGBM": {
+    "n_estimators": 300,
+    "learning_rate": 0.021468837729379603,
+    "num_leaves": 8,
+    "max_depth": 3,
+    "min_child_samples": 20,
+    "reg_lambda": 7.280528145203712
+  },
+  "XGBoost": {
+    "n_estimators": 300,
+    "max_depth": 2,
+    "learning_rate": 0.03828665580127416,
+    "subsample": 0.815371343539583,
+    "colsample_bytree": 0.9176880467156308,
+    "min_child_weight": 2,
+    "reg_lambda": 1.0833775672249115
+  }
+}
