@@ -817,18 +817,18 @@ body::before { filter: none !important; animation: none !important; }
 }
 
 
-/* v1.0.3: restore a restrained blur and delayed fade without transform animation. */
+/* v1.0.4: slightly stronger blur and a longer, restrained reveal across devices. */
 .reveal {
   opacity: 0;
   transform: none !important;
-  filter: blur(3px);
+  filter: blur(4.5px);
   will-change: auto !important;
-  transition: opacity .58s ease-out, filter .58s ease-out;
-  transition-delay: 110ms;
+  transition: opacity .68s ease-out, filter .68s ease-out;
+  transition-delay: 180ms;
 }
 .reveal-motion-enabled .reveal:not(.is-visible) {
   opacity: 0;
-  filter: blur(3px);
+  filter: blur(4.5px);
 }
 .reveal-motion-enabled .reveal.is-visible {
   opacity: 1;
