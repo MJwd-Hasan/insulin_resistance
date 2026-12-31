@@ -124,7 +124,8 @@
     for (let index = 0; index < particleCount; index += 1) {
       const particle = document.createElement("span");
       particle.className = "rbc-particle";
-      const size = narrowViewport ? 28 + Math.random() * 20 : 34 + Math.random() * 26;
+      const baseSize = narrowViewport ? 28 + Math.random() * 20 : 34 + Math.random() * 26;
+      const size = baseSize * 1.25;
       particle.style.setProperty("--size", size.toFixed(0) + "px");
       particle.style.setProperty("--start-x", (Math.random() * 96 - 5).toFixed(1) + "vw");
       particle.style.setProperty("--start-y", (8 + Math.random() * 84).toFixed(1) + "vh");
