@@ -1,4 +1,4 @@
-name: Publish Insulin Test v1.0.0
+name: Publish Insulin Test v1.0.1
 
 on:
   workflow_run:
@@ -17,11 +17,11 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Publish v1.0.0 release after the model checks pass
+      - name: Publish v1.0.1 release after the model checks pass
         uses: actions/github-script@v8
         with:
           script: |
-            const tagName = "v1.0.0";
+            const tagName = "v1.0.1";
             const repo = context.repo;
             const existing = await github.rest.repos.getReleaseByTag({
               ...repo,
@@ -32,7 +32,7 @@ jobs:
             });
 
             if (existing) {
-              core.notice("Release v1.0.0 already exists; no duplicate release was created.");
+              core.notice("Release v1.0.1 already exists; no duplicate release was created.");
               return;
             }
 
@@ -41,17 +41,18 @@ jobs:
               ...repo,
               tag_name: tagName,
               target_commitish: targetSha,
-              name: "Insulin Test v1.0.0",
+              name: "Insulin Test v1.0.1",
               draft: false,
               prerelease: false,
               body: [
-                "## Insulin Test v1.0.0",
+                "## Insulin Test v1.0.1",
                 "",
                 "First versioned release of the NHANES-based research web application.",
                 "",
                 "### Included",
-                "- Optimised mobile and tablet scrolling by removing continuous background effects and expensive blur layers.",
-                "- Deferred the Plotly library until the analysis section approaches the viewport.",
+                "- Kept the watery moving background and floating RBCs using a reduced, compositor-friendly animation budget.",
+                "- Deferred the Plotly library until the analysis section approaches the viewport.
+                - Rendered charts individually near the viewport and paused ambient motion when the tab is hidden.",
                 "- Rendered each analysis chart only when it is close to becoming visible.",
                 "- Shortened analysis notes and removed the separate interpretation explainer.",
                 "- Added a clear explanation of why NHANES was used and why the pre-laboratory research prototype exists.",

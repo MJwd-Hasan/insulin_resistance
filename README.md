@@ -5,7 +5,7 @@ A reproducible NHANES-based research project exploring insulin resistance throug
 The repository contains the source NHANES component files, data-preparation workflow, merged analysis datasets, exploratory and predictive notebooks, trained model artifacts, and model-evaluation outputs.
 
 
-## Insulin Test web application — v1.0.0
+## Insulin Test web application — v1.0.1
 
 The repository includes a responsive FastAPI research application with a lightweight mobile interface, lazily rendered Plotly charts, an interactive BMI calculator, and a form that calls the saved pooled soft-voting ensemble.
 
@@ -14,7 +14,7 @@ The repository includes a responsive FastAPI research application with a lightwe
 - Vercel entrypoint: `app.py`
 - Health check: `/api/health`
 - Prediction API: `POST /api/predict`
-- Application version: [`VERSION`](VERSION)
+- Application version: [`VERSION`](VERSION) — v1.0.1
 
 The app explores whether six non-laboratory characteristics can provide a preliminary model estimate of the study-defined HOMA-IR outcome before blood sampling. It is a research prototype, not a validated screening test or a diagnostic service. Its positive-class probability is not a calibrated personal health risk; it must not be used to delay or replace laboratory testing or clinical assessment.
 

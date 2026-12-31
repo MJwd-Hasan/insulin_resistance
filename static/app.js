@@ -95,6 +95,40 @@
 
 
 
+  function setupAmbient() {
+    const layer = $("#ambient");
+    if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const touchDevice = window.matchMedia("(pointer: coarse), (max-width: 980px)").matches;
+    const particleCount = touchDevice ? 4 : 8;
+    const images = [
+      "/IMAGES/background_rbc_1.png",
+      "/IMAGES/background_rbc_2.png",
+      "/IMAGES/background_rbc_3.png",
+      "/IMAGES/background_rbc_4.png",
+      "/IMAGES/background_rbc_5.png"
+    ];
+
+    for (let index = 0; index < particleCount; index += 1) {
+      const particle = document.createElement("span");
+      particle.className = "rbc-particle";
+      const size = touchDevice ? 30 + Math.random() * 24 : 36 + Math.random() * 30;
+      particle.style.setProperty("--size", size.toFixed(0) + "px");
+      particle.style.setProperty("--start-x", (Math.random() * 96 - 5).toFixed(1) + "vw");
+      particle.style.setProperty("--start-y", (8 + Math.random() * 84).toFixed(1) + "vh");
+      particle.style.setProperty("--duration", (52 + Math.random() * 25).toFixed(0) + "s");
+      particle.style.setProperty("--delay", (-Math.random() * 72).toFixed(1) + "s");
+      particle.style.backgroundImage = "url('" + images[index % images.length] + "')";
+      layer.appendChild(particle);
+    }
+
+    const updateVisibility = () => {
+      document.body.classList.toggle("ambient-motion-paused", document.hidden);
+    };
+    document.addEventListener("visibilitychange", updateVisibility, { passive: true });
+    updateVisibility();
+  }
+
   function setupNav() {
     const sections = ["home", "analysis", "test-now"].map(id => $("#" + id)).filter(Boolean);
     const links = $$(".nav-link");
@@ -576,6 +610,7 @@
 
   setupReveals();
   setupLogoFocus();
+  setupAmbient();
   setupNav();
   setupChoiceButtons();
   setupBmiCalculator();
