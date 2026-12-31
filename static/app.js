@@ -111,7 +111,8 @@
     const narrowViewport = window.matchMedia("(max-width: 680px)").matches;
     const touchViewport = window.matchMedia("(pointer: coarse)").matches;
     const mediumViewport = window.matchMedia("(max-width: 980px)").matches;
-    const particleCount = narrowViewport ? 4 : touchViewport || mediumViewport ? 6 : 12;
+    const baseParticleCount = narrowViewport ? 4 : touchViewport || mediumViewport ? 6 : 12;
+    const particleCount = Math.round(baseParticleCount * 1.75);
     const images = [
       "/IMAGES/background_rbc_1.png",
       "/IMAGES/background_rbc_2.png",
@@ -125,7 +126,7 @@
       const particle = document.createElement("span");
       particle.className = "rbc-particle";
       const baseSize = narrowViewport ? 28 + Math.random() * 20 : 34 + Math.random() * 26;
-      const size = baseSize * 1.25;
+      const size = baseSize * 2;
       particle.style.setProperty("--size", size.toFixed(0) + "px");
       particle.style.setProperty("--start-x", (Math.random() * 96 - 5).toFixed(1) + "vw");
       particle.style.setProperty("--start-y", (8 + Math.random() * 84).toFixed(1) + "vh");
