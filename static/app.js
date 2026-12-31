@@ -75,7 +75,7 @@
   }
 
   function setupReveals() {
-    const elements = $(".reveal");
+    const elements = Array.from(document.querySelectorAll(".reveal"));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion || !("IntersectionObserver" in window)) {
       elements.forEach(element => element.classList.add("is-visible"));
