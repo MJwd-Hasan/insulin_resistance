@@ -843,3 +843,7 @@ body::before { filter: none !important; animation: none !important; }
     transition-delay: 0ms !important;
   }
 }
+
+
+.result-headline { margin: 8px 0 12px; font-size: clamp(1.25rem, 3vw, 1.7rem); line-height: 1.45; }
+.result-percent-highlight { color: var(--lime); font-weight: 700; white-space: nowrap; }
