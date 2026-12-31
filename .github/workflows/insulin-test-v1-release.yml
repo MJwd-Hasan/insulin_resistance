@@ -51,8 +51,8 @@ jobs:
                 "",
                 "### Included",
                 "- Kept the watery moving background and floating RBCs using a reduced, compositor-friendly animation budget.",
-                "- Deferred the Plotly library until the analysis section approaches the viewport.
-                - Rendered charts individually near the viewport and paused ambient motion when the tab is hidden.",
+                "- Deferred the Plotly library until the analysis section approaches the viewport.",
+                "- Rendered charts individually near the viewport and paused ambient motion when the tab is hidden.",
                 "- Rendered each analysis chart only when it is close to becoming visible.",
                 "- Shortened analysis notes and removed the separate interpretation explainer.",
                 "- Added a clear explanation of why NHANES was used and why the pre-laboratory research prototype exists.",
