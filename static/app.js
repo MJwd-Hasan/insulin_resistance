@@ -75,11 +75,9 @@
   }
 
   function setupReveals() {
-    const elements = $$(".reveal");
-    const lightweightViewport = window.matchMedia(
-      "(max-width: 980px), (pointer: coarse), (prefers-reduced-motion: reduce)"
-    ).matches;
-    if (lightweightViewport || !("IntersectionObserver" in window)) {
+    const elements = $(".reveal");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || !("IntersectionObserver" in window)) {
       elements.forEach(element => element.classList.add("is-visible"));
       return;
     }
@@ -89,8 +87,11 @@
         entry.target.classList.add("is-visible");
         observer.unobserve(entry.target);
       });
-    }, { threshold: 0.08, rootMargin: "0px 0px 2% 0px" });
-    elements.forEach(element => observer.observe(element));
+    }, { threshold: 0.04, rootMargin: "0px 0px 80px 0px" });
+    elements.forEach((element, index) => {
+      element.style.setProperty("--reveal-delay", (index % 3) * 45 + "ms");
+      observer.observe(element);
+    });
   }
 
 
@@ -99,8 +100,10 @@
     const layer = $("#ambient");
     if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const touchDevice = window.matchMedia("(pointer: coarse), (max-width: 980px)").matches;
-    const particleCount = touchDevice ? 4 : 8;
+    const narrowViewport = window.matchMedia("(max-width: 680px)").matches;
+    const touchViewport = window.matchMedia("(pointer: coarse)").matches;
+    const mediumViewport = window.matchMedia("(max-width: 980px)").matches;
+    const particleCount = narrowViewport ? 2 : touchViewport || mediumViewport ? 3 : 6;
     const images = [
       "/IMAGES/background_rbc_1.png",
       "/IMAGES/background_rbc_2.png",
@@ -108,19 +111,21 @@
       "/IMAGES/background_rbc_4.png",
       "/IMAGES/background_rbc_5.png"
     ];
+    const particles = document.createDocumentFragment();
 
     for (let index = 0; index < particleCount; index += 1) {
       const particle = document.createElement("span");
       particle.className = "rbc-particle";
-      const size = touchDevice ? 30 + Math.random() * 24 : 36 + Math.random() * 30;
+      const size = narrowViewport ? 28 + Math.random() * 20 : 34 + Math.random() * 26;
       particle.style.setProperty("--size", size.toFixed(0) + "px");
       particle.style.setProperty("--start-x", (Math.random() * 96 - 5).toFixed(1) + "vw");
       particle.style.setProperty("--start-y", (8 + Math.random() * 84).toFixed(1) + "vh");
-      particle.style.setProperty("--duration", (52 + Math.random() * 25).toFixed(0) + "s");
-      particle.style.setProperty("--delay", (-Math.random() * 72).toFixed(1) + "s");
+      particle.style.setProperty("--duration", (56 + Math.random() * 26).toFixed(0) + "s");
+      particle.style.setProperty("--delay", (-Math.random() * 76).toFixed(1) + "s");
       particle.style.backgroundImage = "url('" + images[index % images.length] + "')";
-      layer.appendChild(particle);
+      particles.appendChild(particle);
     }
+    layer.appendChild(particles);
 
     const updateVisibility = () => {
       document.body.classList.toggle("ambient-motion-paused", document.hidden);

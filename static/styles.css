@@ -710,12 +710,9 @@ body::before { filter: none !important; animation: none !important; }
     -webkit-backdrop-filter: none !important;
   }
   .hero-centered .hero-logo, .hero-centered .hero-glow { animation: none !important; filter: none !important; }
-  .reveal, .reveal.is-visible {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-    transition: none !important;
-    will-change: auto !important;
+  .reveal {
+    transition-duration: .46s, .54s;
+    transform: translate3d(0, 12px, 0) scale(.994);
   }
   .chart-card:hover, .interpretation-card:hover, .intro-card:hover { transform: none !important; }
   .purpose-grid { gap: 14px; }
@@ -817,4 +814,27 @@ body::before { filter: none !important; animation: none !important; }
   }
   .ambient::before { opacity: .1; }
   .rbc-particle { display: none !important; }
+}
+
+
+/* v1.0.2: restore lightweight scroll reveals on touch screens */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(.99);
+  filter: none !important;
+  will-change: auto !important;
+  transition: opacity .54s ease-out, transform .64s cubic-bezier(.2, .72, .2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }
