@@ -1,4 +1,4 @@
-name: Publish Insulin Test v1.0.4
+name: Publish Insulin Test v1.0.5
 
 on:
   workflow_run:
@@ -17,11 +17,11 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Publish v1.0.4 release after the model checks pass
+      - name: Publish v1.0.5 release after the model checks pass
         uses: actions/github-script@v8
         with:
           script: |
-            const tagName = "v1.0.4";
+            const tagName = "v1.0.5";
             const repo = context.repo;
             const existing = await github.rest.repos.getReleaseByTag({
               ...repo,
@@ -32,7 +32,7 @@ jobs:
             });
 
             if (existing) {
-              core.notice("Release v1.0.4 already exists; no duplicate release was created.");
+              core.notice("Release v1.0.5 already exists; no duplicate release was created.");
               return;
             }
 
@@ -41,17 +41,17 @@ jobs:
               ...repo,
               tag_name: tagName,
               target_commitish: targetSha,
-              name: "Insulin Test v1.0.4",
+              name: "Insulin Test v1.0.5",
               draft: false,
               prerelease: false,
               body: [
-                "## Insulin Test v1.0.4",
+                "## Insulin Test v1.0.5",
                 "",
                 "Performance update for the NHANES-based research web application.",
                 "",
                 "### Included",
                 "- Increased scroll reveal blur to 4.5px with a 180ms delay and a 680ms opacity/blur transition; transforms remain disabled.",
-                "- Scaled every floating RBC particle to 1.25× its previous size across devices.",
+                "- Doubled the floating RBC particle size and increased generated particle counts by 1.75× across device breakpoints.",
                 "- Preserved IntersectionObserver-based reveal activation and reduced-motion support.",
                 "- Kept the watery moving background and floating RBCs using a reduced, compositor-friendly animation budget.",
                 "- Deferred the Plotly library until the analysis section approaches the viewport.",
