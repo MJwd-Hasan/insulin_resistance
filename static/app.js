@@ -111,7 +111,7 @@
     const narrowViewport = window.matchMedia("(max-width: 680px)").matches;
     const touchViewport = window.matchMedia("(pointer: coarse)").matches;
     const mediumViewport = window.matchMedia("(max-width: 980px)").matches;
-    const particleCount = narrowViewport ? 2 : touchViewport || mediumViewport ? 3 : 6;
+    const particleCount = narrowViewport ? 4 : touchViewport || mediumViewport ? 6 : 12;
     const images = [
       "/IMAGES/background_rbc_1.png",
       "/IMAGES/background_rbc_2.png",

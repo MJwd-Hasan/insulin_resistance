@@ -1,4 +1,4 @@
-name: Publish Insulin Test v1.0.2
+name: Publish Insulin Test v1.0.3
 
 on:
   workflow_run:
@@ -17,11 +17,11 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Publish v1.0.2 release after the model checks pass
+      - name: Publish v1.0.3 release after the model checks pass
         uses: actions/github-script@v8
         with:
           script: |
-            const tagName = "v1.0.2";
+            const tagName = "v1.0.3";
             const repo = context.repo;
             const existing = await github.rest.repos.getReleaseByTag({
               ...repo,
@@ -32,7 +32,7 @@ jobs:
             });
 
             if (existing) {
-              core.notice("Release v1.0.2 already exists; no duplicate release was created.");
+              core.notice("Release v1.0.3 already exists; no duplicate release was created.");
               return;
             }
 
@@ -41,17 +41,17 @@ jobs:
               ...repo,
               tag_name: tagName,
               target_commitish: targetSha,
-              name: "Insulin Test v1.0.2",
+              name: "Insulin Test v1.0.3",
               draft: false,
               prerelease: false,
               body: [
-                "## Insulin Test v1.0.2",
+                "## Insulin Test v1.0.3",
                 "",
                 "Performance update for the NHANES-based research web application.",
                 "",
                 "### Included",
-                "- Removed animated blur and transform effects from scroll reveals to reduce repaint and compositing work.",
-                "- Kept a subtle opacity-only reveal with a shorter transition and no per-element stagger.",
+                "- Restored a subtle 3px blur-to-clear reveal with a short delayed fade; transforms remain disabled for scroll reveals.",
+                "- Doubled the floating RBC particle count across mobile, tablet, and desktop breakpoints.",
                 "- Preserved IntersectionObserver-based reveal activation and reduced-motion support.",
                 "- Kept the watery moving background and floating RBCs using a reduced, compositor-friendly animation budget.",
                 "- Deferred the Plotly library until the analysis section approaches the viewport.",

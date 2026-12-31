@@ -817,21 +817,29 @@ body::before { filter: none !important; animation: none !important; }
 }
 
 
-/* v1.0.2: low-cost scroll reveals (no animated blur or transform). */
+/* v1.0.3: restore a restrained blur and delayed fade without transform animation. */
 .reveal {
-  opacity: 1;
+  opacity: 0;
   transform: none !important;
-  filter: none !important;
+  filter: blur(3px);
   will-change: auto !important;
-  transition: opacity .42s ease-out;
+  transition: opacity .58s ease-out, filter .58s ease-out;
+  transition-delay: 110ms;
 }
-.reveal-motion-enabled .reveal:not(.is-visible) { opacity: 0; }
-.reveal-motion-enabled .reveal.is-visible { opacity: 1; }
+.reveal-motion-enabled .reveal:not(.is-visible) {
+  opacity: 0;
+  filter: blur(3px);
+}
+.reveal-motion-enabled .reveal.is-visible {
+  opacity: 1;
+  filter: blur(0);
+}
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal.is-visible {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
     transition: none !important;
+    transition-delay: 0ms !important;
   }
 }
