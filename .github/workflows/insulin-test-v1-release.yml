@@ -1,0 +1,64 @@
+name: Publish Insulin Test v1.0.0
+
+on:
+  workflow_run:
+    workflows:
+      - Insulin Test model smoke test
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish v1.0.0 release after the model checks pass
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const tagName = "v1.0.0";
+            const repo = context.repo;
+            const existing = await github.rest.repos.getReleaseByTag({
+              ...repo,
+              tag: tagName
+            }).catch(error => {
+              if (error.status === 404) return null;
+              throw error;
+            });
+
+            if (existing) {
+              core.notice("Release v1.0.0 already exists; no duplicate release was created.");
+              return;
+            }
+
+            const targetSha = context.payload.workflow_run.head_sha;
+            const release = await github.rest.repos.createRelease({
+              ...repo,
+              tag_name: tagName,
+              target_commitish: targetSha,
+              name: "Insulin Test v1.0.0",
+              draft: false,
+              prerelease: false,
+              body: [
+                "## Insulin Test v1.0.0",
+                "",
+                "First versioned release of the NHANES-based research web application.",
+                "",
+                "### Included",
+                "- Optimised mobile and tablet scrolling by removing continuous background effects and expensive blur layers.",
+                "- Deferred the Plotly library until the analysis section approaches the viewport.",
+                "- Rendered each analysis chart only when it is close to becoming visible.",
+                "- Shortened analysis notes and removed the separate interpretation explainer.",
+                "- Added a clear explanation of why NHANES was used and why the pre-laboratory research prototype exists.",
+                "",
+                "### Research-use limitation",
+                "The app returns a model output for the study's HOMA-IR definition. It is not a validated clinical screening test, diagnosis, or substitute for laboratory testing. The model was developed with US NHANES data, and performance has not been established for all populations."
+              ].join("\n")
+            });
+
+            core.notice("Published " + release.data.html_url);

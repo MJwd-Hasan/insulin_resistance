@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#07140f">
+  <meta name="application-version" content="1.0.0">
   <meta name="description" content="Insulin Test — an NHANES-based research demonstration for exploring insulin-resistance classification.">
-  <title>Insulin Test | Research, made clearer</title>
+  <title>Insulin Test | Early research estimate</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@400..700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -58,12 +58,20 @@
         <p class="eyebrow">About this research</p>
         <h2>One dataset.<br><span>A focused question.</span></h2>
       </div>
-      <article class="glass-card study-overview reveal">
-        <h3>Why NHANES?</h3>
-        <p>The National Health and Nutrition Examination Survey combines interviews, physical examinations and laboratory measurements to study health in the United States. This project uses two NHANES periods: 2017–March 2020 and August 2021–August 2023.</p>
-        <p>Fasting insulin and glucose were used to calculate HOMA-IR for the research outcome. The web model does not use those laboratory measurements as predictors; it uses age, sex, education, BMI, alcohol-frequency category and weekday sleep hours.</p>
-        <a class="text-link small-link" href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">Official NHANES programme <span aria-hidden="true">↗</span></a>
-      </article>
+      <div class="purpose-grid">
+        <article class="glass-card study-overview purpose-card reveal">
+          <p class="eyebrow">The research foundation</p>
+          <h3>Why NHANES?</h3>
+          <p>NHANES links health interviews, physical examinations and laboratory measurements in a large US survey. Its fasting insulin and glucose data let this study define HOMA-IR from measured values across two survey periods.</p>
+          <a class="text-link small-link" href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">Official NHANES programme <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="glass-card study-overview purpose-card reveal">
+          <p class="eyebrow">The practical question</p>
+          <h3>Why this web app?</h3>
+          <p>Before a blood sample is taken, the app explores whether six non-laboratory inputs can provide an early model estimate of the study-defined HOMA-IR outcome.</p>
+          <p class="purpose-caution">This is a research prototype, not a validated screening test. Its output is not a diagnosis or a substitute for laboratory testing, and performance has not been established for Bangladesh or every population.</p>
+        </article>
+      </div>
       <div class="formula-panel glass-card reveal">
         <div>
           <p class="eyebrow">Research outcome</p>
@@ -76,7 +84,7 @@
         </div>
         <div class="definition-chip"><b>≥ 2.6</b><span>positive class in this study</span></div>
       </div>
-      <p class="method-note reveal">The study population was adults older than 20 who were not currently taking insulin and had complete predictor data. The pooled model was trained on US survey participants; its performance is not established for every country or clinical setting.</p>
+      <p class="method-note reveal">Model population: adults aged 21 or older, not currently taking insulin, with complete inputs. Development data are from US NHANES participants.</p>
     </section>
 
     <section class="analysis-section" id="analysis">
@@ -119,7 +127,7 @@
               <span class="chart-index">01</span>
             </div>
             <div id="prevalenceChart" class="plot" role="img" aria-label="Bar chart comparing pre-COVID and post-COVID weighted study prevalence"></div>
-            <p class="chart-caption">Weighted share meeting the study's HOMA-IR ≥ 2.6 definition in each eligible period. This is not a causal before-and-after estimate.</p>
+            <p class="chart-caption">Weighted share meeting the study's HOMA-IR ≥ 2.6 cut-off in each period.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -127,7 +135,7 @@
               <span class="chart-index">02</span>
             </div>
             <div id="shapChart" class="plot" role="img" aria-label="Bar chart of mean absolute SHAP importance values"></div>
-            <p class="chart-caption">Mean absolute SHAP values from the selected ridge-logistic workflow. Categorical effects are aggregated across their encoded levels; these are model explanations, not causal effects.</p>
+            <p class="chart-caption">Mean absolute SHAP importance; model explanation, not causation.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -135,7 +143,7 @@
               <span class="chart-index">03</span>
             </div>
             <div id="homaScaleChart" class="plot plot-short" role="img" aria-label="A conceptual HOMA-IR range scale showing descriptive bands and the 2.6 study threshold"></div>
-            <p class="chart-caption">The coloured bands reproduce the notebook's descriptive labels. They are not universally accepted clinical severity categories. The vertical marker indicates the study classification threshold.</p>
+            <p class="chart-caption">Notebook's descriptive bands; 2.6 is this study's cut-off, not a universal diagnostic threshold.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -143,7 +151,7 @@
               <span class="chart-index">04</span>
             </div>
             <div id="logisticChart" class="plot" role="img" aria-label="Bar chart comparing pre-COVID out-of-fold and post-COVID blind-test logistic regression performance"></div>
-            <p class="chart-caption">Ridge logistic regression was selected by pre-COVID PSU-grouped nested-CV ROC AUC. The post-COVID blind-test AUC was 0.807; accuracy at the fixed 0.50 threshold was 72.6%.</p>
+            <p class="chart-caption">Ridge logistic blind-test AUC: 0.807; accuracy: 72.6%.</p>
           </article>
 
           <article class="glass-card chart-card reveal">
@@ -152,7 +160,7 @@
               <span class="chart-index">05</span>
             </div>
             <div id="numericRelationChart" class="plot" role="img" aria-label="Weighted correlations of BMI, age and weekday sleep hours with HOMA-IR"></div>
-            <p class="chart-caption">BMI: r = 0.527 (FDR-adjusted p &lt; 0.001). Age: r = 0.026; weekday sleep: r = −0.004. The latter two were not statistically significant in this EDA.</p>
+            <p class="chart-caption">BMI r = 0.527; age r = 0.026; weekday sleep r = −0.004.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -160,7 +168,7 @@
               <span class="chart-index">06</span>
             </div>
             <div id="educationOutcomeChart" class="plot" role="img" aria-label="Weighted mean HOMA-IR by adult education level"></div>
-            <p class="chart-caption">Education showed an overall survey-adjusted association after FDR correction (Wald F = 13.93; adjusted p &lt; 0.001). Category averages are descriptive, not causal.</p>
+            <p class="chart-caption">Education association: Wald F = 13.93; FDR-adjusted p &lt; 0.001.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -168,7 +176,7 @@
               <span class="chart-index">07</span>
             </div>
             <div id="alcoholOutcomeChart" class="plot plot-tall" role="img" aria-label="Weighted mean HOMA-IR across NHANES alcohol-frequency categories"></div>
-            <p class="chart-caption">Alcohol-frequency categories differed overall in the survey-adjusted test (Wald F = 13.08; adjusted p &lt; 0.001). This is an observational comparison, not a recommendation or causal finding.</p>
+            <p class="chart-caption">Alcohol-frequency association: Wald F = 13.08; FDR-adjusted p &lt; 0.001.</p>
           </article>
           <article class="glass-card chart-card reveal">
             <div class="chart-heading">
@@ -176,29 +184,21 @@
               <span class="chart-index">08</span>
             </div>
             <div id="sexOutcomeChart" class="plot" role="img" aria-label="Weighted mean HOMA-IR by NHANES sex code"></div>
-            <p class="chart-caption">The sex-group difference was not statistically significant in the EDA's survey-adjusted test (F = 2.79; FDR-adjusted p = 0.183).</p>
+            <p class="chart-caption">Sex-group difference: not significant (FDR-adjusted p = 0.183).</p>
           </article>
         </div>
 
         <div class="interpretation-grid">
           <article class="glass-card interpretation-card reveal">
-            <p class="eyebrow">What stands out</p>
-            <h3>BMI carried the strongest signal.</h3>
-            <p>In the EDA, BMI had a weighted Pearson correlation of approximately 0.527 with HOMA-IR. In the ridge-logistic coefficient table, a one-standard-deviation increase in BMI corresponded to an odds ratio of about 2.16 for the study-defined positive class. This is an association in the fitted model, not evidence that BMI causes insulin resistance.</p>
+            <p class="eyebrow">Strongest single signal</p>
+            <h3>BMI showed the clearest association.</h3>
+            <p>Weighted correlation with HOMA-IR: r = 0.527. The fitted ridge model's odds ratio was about 2.16 per standard deviation. Association does not imply causation.</p>
           </article>
           <article class="glass-card interpretation-card reveal">
-            <p class="eyebrow">A careful reading of performance</p>
-            <h3>Useful separation, with missed positives.</h3>
-            <p>The ridge-logistic model's post-COVID blind-test sensitivity was 58.7%, while specificity was 83.4%. At the notebook's 0.50 threshold, that means the model missed a meaningful share of positive cases. A negative model result must not be used to rule out a health condition.</p>
+            <p class="eyebrow">Model limitation</p>
+            <h3>Some positive cases were missed.</h3>
+            <p>Ridge-logistic blind-test sensitivity was 58.7% and specificity was 83.4%. A negative estimate cannot rule out insulin resistance.</p>
           </article>
-        </div>
-
-        <div class="research-note glass-card reveal">
-          <div class="research-note-icon">i</div>
-          <div>
-            <h3>How to interpret the analysis</h3>
-            <p>EDA tests found group differences for education and alcohol-frequency categories after false-discovery-rate adjustment, while sex was not significant in that particular categorical test. The ensemble's pooled out-of-fold ROC AUC was 0.808, with 73.6% accuracy at a 0.50 threshold. Its cross-validation combines both survey periods and is not an independent external validation. The live form uses this pooled ensemble—not the separate ridge-logistic model reported above.</p>
-          </div>
         </div>
       </div>
     </section>
@@ -371,6 +371,7 @@
   <footer class="site-footer">
     <div class="footer-brand"><span class="brand-mark">i<span>T</span></span><span>Insulin <strong>Test</strong></span></div>
     <p>Research demonstration · NHANES-based · Not for diagnosis or treatment decisions.</p>
+    <span class="app-version" aria-label="Application version 1.0.0">v1.0.0</span>
     <a href="https://www.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener noreferrer">NHANES <span aria-hidden="true">↗</span></a>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

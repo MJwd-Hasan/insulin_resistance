@@ -76,42 +76,24 @@
 
   function setupReveals() {
     const elements = $$(".reveal");
-    if (!("IntersectionObserver" in window)) {
+    const lightweightViewport = window.matchMedia(
+      "(max-width: 980px), (pointer: coarse), (prefers-reduced-motion: reduce)"
+    ).matches;
+    if (lightweightViewport || !("IntersectionObserver" in window)) {
       elements.forEach(element => element.classList.add("is-visible"));
       return;
     }
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const siblings = entry.target.parentElement ? Array.from(entry.target.parentElement.children).filter(node => node.classList.contains("reveal")) : [];
-          const index = siblings.indexOf(entry.target);
-          entry.target.style.transitionDelay = (Math.min(Math.max(index, 0), 4) * 95) + "ms";
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+    }, { threshold: 0.08, rootMargin: "0px 0px 2% 0px" });
     elements.forEach(element => observer.observe(element));
   }
 
-  function setupAmbient() {
-    const layer = $("#ambient");
-    if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const images = [1, 2, 3, 4, 5].map(number => "/IMAGES/background_rbc_" + number + ".png");
-    for (let index = 0; index < 21; index += 1) {
-      const particle = document.createElement("span");
-      particle.className = "rbc-particle";
-      const size = 34 + Math.random() * 70;
-      particle.style.setProperty("--size", size + "px");
-      particle.style.setProperty("--start-x", (Math.random() * 98 - 8) + "vw");
-      particle.style.setProperty("--start-y", (8 + Math.random() * 84) + "vh");
-      particle.style.setProperty("--duration", (42 + Math.random() * 32) + "s");
-      particle.style.setProperty("--delay", (-Math.random() * 90) + "s");
-      particle.style.setProperty("--sway", (Math.random() * 2 - 1).toFixed(2));
-      particle.style.backgroundImage = "url('" + images[index % images.length] + "')";
-      layer.appendChild(particle);
-    }
-  }
+
 
   function setupNav() {
     const sections = ["home", "analysis", "test-now"].map(id => $("#" + id)).filter(Boolean);
@@ -339,12 +321,93 @@
     };
   }
 
+  let plotlyLoadingPromise = null;
+
+  function loadPlotly() {
+    if (window.Plotly) return Promise.resolve();
+    if (plotlyLoadingPromise) return plotlyLoadingPromise;
+    plotlyLoadingPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.plot.ly/plotly-2.35.2.min.js";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => {
+        plotlyLoadingPromise = null;
+        reject(new Error("Plotly could not be loaded."));
+      };
+      document.head.appendChild(script);
+    });
+    return plotlyLoadingPromise;
+  }
+
+  function setupChartsWhenNearViewport() {
+    const section = $("#analysis");
+    if (!section) return;
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      loadPlotly()
+        .then(() => renderCharts())
+        .catch(error => {
+          console.error("Analysis charts could not be loaded:", error);
+          showToast("Analysis charts are temporarily unavailable. Please refresh.");
+        });
+    };
+    if (!("IntersectionObserver" in window)) {
+      start();
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        start();
+      }
+    }, { rootMargin: "700px 0px" });
+    observer.observe(section);
+  }
+
   function renderCharts() {
     if (typeof Plotly === "undefined") return;
     const greenScale = ["#b4e89d", "#80d99b", "#56c889", "#36a977", "#23865e", "#176747"];
     const config = { responsive: true, displayModeBar: false, scrollZoom: false };
+    const pendingPlots = new Map();
+    let chartObserver = null;
 
-    Plotly.newPlot("prevalenceChart", [{
+    function mountPlot(id, data, layout, plotConfig = config) {
+      const target = $("#" + id);
+      if (!target || target.dataset.plotState) return;
+      const draw = () => {
+        if (target.dataset.plotState) return;
+        target.dataset.plotState = "loading";
+        const responsiveLayout = { ...layout, autosize: true };
+        Plotly.newPlot(target, data, responsiveLayout, plotConfig)
+          .then(() => { target.dataset.plotState = "ready"; })
+          .catch(error => {
+            delete target.dataset.plotState;
+            console.error("Could not render chart " + id + ":", error);
+          });
+      };
+      if (!("IntersectionObserver" in window)) {
+        draw();
+        return;
+      }
+      if (!chartObserver) {
+        chartObserver = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const render = pendingPlots.get(entry.target);
+            pendingPlots.delete(entry.target);
+            chartObserver.unobserve(entry.target);
+            if (render) render();
+          });
+        }, { rootMargin: "180px 0px" });
+      }
+      pendingPlots.set(target, draw);
+      chartObserver.observe(target);
+    }
+
+    mountPlot("prevalenceChart", [{
       type: "bar",
       x: ["Pre-COVID", "Post-COVID"],
       y: [45.560673, 43.603060],
@@ -359,7 +422,7 @@
       xaxis: { gridcolor: "rgba(0,0,0,0)" }
     }, config);
 
-    Plotly.newPlot("shapChart", [{
+    mountPlot("shapChart", [{
       type: "bar",
       orientation: "h",
       y: ["BMI", "Education", "Age", "Sex", "Alcohol frequency", "Weekday sleep"],
@@ -384,7 +447,7 @@
     shapes.push({ type: "line", x0: 2.6, x1: 2.6, y0: 0.06, y1: 0.92, line: { color: "#eaf7db", width: 3, dash: "dash" } });
     const annotations = bands.map(band => ({ x: (band.x0 + band.x1) / 2, y: .49, text: band.label, showarrow: false, font: { color: "#f2faee", size: 11 } }));
     annotations.push({ x: 2.6, y: .98, text: "2.6 study cut-off", showarrow: false, yanchor: "bottom", font: { color: "#d9f5c7", size: 10 } });
-    Plotly.newPlot("homaScaleChart", [{
+    mountPlot("homaScaleChart", [{
       type: "scatter",
       x: [0, 7],
       y: [0, 0],
@@ -400,7 +463,7 @@
       annotations: annotations
     }, config);
 
-    Plotly.newPlot("logisticChart", [
+    mountPlot("logisticChart", [
       { type: "bar", name: "ROC AUC", x: ["Pre-COVID OOF", "Post-COVID blind test"], y: [79.7047, 80.7266], marker: { color: "#86dfa0" }, hovertemplate: "%{x}<br>ROC AUC: %{y:.1f}%<extra></extra>" },
       { type: "bar", name: "Accuracy", x: ["Pre-COVID OOF", "Post-COVID blind test"], y: [72.1946, 72.6213], marker: { color: "#398e68" }, hovertemplate: "%{x}<br>Accuracy: %{y:.1f}%<extra></extra>" }
     ], {
@@ -413,7 +476,7 @@
     }, config);
 
 
-    Plotly.newPlot("numericRelationChart", [{
+    mountPlot("numericRelationChart", [{
       type: "bar",
       orientation: "h",
       y: ["BMI", "Age", "Weekday sleep"],
@@ -430,7 +493,7 @@
       yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
     }, config);
 
-    Plotly.newPlot("educationOutcomeChart", [{
+    mountPlot("educationOutcomeChart", [{
       type: "bar",
       orientation: "h",
       y: ["Less than 9th grade", "9th–11th grade", "High-school / GED", "Some college / AA", "College graduate+"],
@@ -448,7 +511,7 @@
       yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
     }, config);
 
-    Plotly.newPlot("alcoholOutcomeChart", [{
+    mountPlot("alcoholOutcomeChart", [{
       type: "bar",
       orientation: "h",
       y: [
@@ -467,7 +530,7 @@
       yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }
     }, config);
 
-    Plotly.newPlot("sexOutcomeChart", [{
+    mountPlot("sexOutcomeChart", [{
       type: "bar",
       x: ["Female", "Male"],
       y: [3.286491, 3.554851],
@@ -513,10 +576,9 @@
 
   setupReveals();
   setupLogoFocus();
-  setupAmbient();
   setupNav();
   setupChoiceButtons();
   setupBmiCalculator();
-  renderCharts();
   checkHealth();
+  setupChartsWhenNearViewport();
 })();

@@ -13,7 +13,11 @@ on:
       - "vercel.json"
       - "scripts/prepare_openmp_runtime.py"
       - "scripts/smoke_test_model.py"
+      - "static/**"
+      - "README.md"
+      - "VERSION"
       - ".github/workflows/insulin-test-model-smoke.yml"
+      - ".github/workflows/insulin-test-v1-release.yml"
   workflow_dispatch:
 
 permissions:
