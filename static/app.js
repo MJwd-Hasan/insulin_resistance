@@ -284,20 +284,16 @@
   function renderResult(data) {
     const probability = Math.max(0, Math.min(100, Number(data.probability_percent)));
     const positive = Number(data.prediction) === 1;
-    $("#resultPercent").textContent = probability.toFixed(1);
+    $("#resultHeadline").innerHTML = 'You have <span class="result-percent-highlight">' + probability.toFixed(1) + '%</span> probability of being resistant to insulin';
     $("#resultImage").src = positive ? "/IMAGES/insulin_resistance_1.png" : "/IMAGES/insulin_resistance_0.png";
     $("#resultImage").alt = positive ? "Illustration for a positive study-defined model classification" : "Illustration for a negative study-defined model classification";
-    $("#resultStatus").textContent = positive ? "Above model threshold" : "Below model threshold";
-    $("#resultHeadline").textContent = positive ? "Positive study-defined classification" : "Negative study-defined classification";
-    $("#resultDescription").textContent = positive
-      ? "The ensemble assigned a probability at or above its 0.50 classification threshold for the study-defined HOMA-IR ≥ 2.6 class."
-      : "The ensemble assigned a probability below its 0.50 classification threshold for the study-defined HOMA-IR ≥ 2.6 class. This does not rule out insulin resistance.";
+    $("#resultStatus").textContent = "Model estimate";
+    
+    $("#resultDescription").textContent = "";
     $("#probabilityFill").style.width = probability + "%";
     const guidance = $("#resultGuidance");
     guidance.classList.toggle("positive", positive);
-    guidance.innerHTML = positive
-      ? "<strong>Next step:</strong> This is not a diagnosis. Consider discussing the result with a qualified healthcare professional. They can decide whether fasting blood tests, including glucose and insulin, are appropriate and interpret any HOMA-IR calculation in clinical context. The 2.6 cut-off is specific to this research workflow."
-      : "<strong>Keep the context in mind:</strong> A lower model estimate cannot rule out insulin resistance or replace laboratory testing. Discuss symptoms, concerns, and appropriate testing with a qualified healthcare professional.";
+    guidance.innerHTML = "<strong>Next step:</strong> Consult a doctor for a confirmed result through appropriate laboratory testing.";
     resultCard.hidden = false;
     resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   }
