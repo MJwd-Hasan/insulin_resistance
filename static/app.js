@@ -90,12 +90,9 @@
           entry.target.classList.add("is-visible");
           observer.unobserve(entry.target);
         });
-      }, { threshold: 0.04, rootMargin: "0px 0px 80px 0px" });
+      }, { threshold: 0.01, rootMargin: "0px 0px 120px 0px" });
 
-      elements.forEach((element, index) => {
-        element.style.setProperty("--reveal-delay", (index % 3) * 45 + "ms");
-        observer.observe(element);
-      });
+      elements.forEach(element => observer.observe(element));
       document.documentElement.classList.add("reveal-motion-enabled");
     } catch (error) {
       if (observer) observer.disconnect();
